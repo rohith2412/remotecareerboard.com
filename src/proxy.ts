@@ -53,6 +53,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
   }
 
   const ip = clientIp(h);
+  // Never in the way of a signed-in admin, or of this machine when the site runs locally (not on Vercel).
+  if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
+  if (!process.env.VERCEL && /^(127\.|::1$|::ffff:127\.|localhost$)/.test(ip)) return NextResponse.next();
   const country = h.get("x-vercel-ip-country") ?? "";
   const userAgent = h.get("user-agent") ?? "";
   const reason = await inspect({
