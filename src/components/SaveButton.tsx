@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { StarIcon } from "./icons";
 
 // Save / Saved on a job page. Signed out, it takes you to log in and brings you back.
 export function SaveButton({ slug }: { slug: string }) {
@@ -29,7 +30,7 @@ export function SaveButton({ slug }: { slug: string }) {
   const saved = state?.saved;
   return (
     <button onClick={toggle} disabled={busy} className={`flex w-full items-center justify-center gap-2 rounded-xl border px-5 py-3 font-semibold transition ${saved ? "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}>
-      <span aria-hidden>{saved ? "★" : "☆"}</span>
+      <StarIcon filled={!!saved} />
       {saved ? "Saved" : "Save job"}
     </button>
   );

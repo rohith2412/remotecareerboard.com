@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { GearIcon, StarIcon } from "./icons";
 
 type Me = { name: string; email: string; admin: boolean; picture: string | null } | null;
 
@@ -60,12 +61,14 @@ export function AccountMenu() {
               <div className="truncate text-xs text-slate-500">{me.email}</div>
             </div>
           </div>
-          <Link href="/saved" className="mt-1 block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">
-            ★ Saved jobs
+          <Link href="/saved" className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">
+            <StarIcon className="h-4 w-4 text-slate-400" />
+            Saved jobs
           </Link>
           {me.admin && (
-            <Link href="/admin" className="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50" role="menuitem">
-              ⚙ Admin panel
+            <Link href="/admin" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50" role="menuitem">
+              <GearIcon className="h-4 w-4" />
+              Admin panel
             </Link>
           )}
           <form action="/api/auth/signout" method="post">

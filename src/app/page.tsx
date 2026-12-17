@@ -3,6 +3,7 @@ import { BrandAurora, HiringLoop, NowHiring, Stat } from "@/components/Fancy";
 import { JobList } from "@/components/JobCard";
 import ShinyText from "@/components/reactbits/ShinyText";
 import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import { FlagCA, FlagUS } from "@/components/icons";
 import { Container, SearchIcon, SectionHeading } from "@/components/ui";
 import { facetCounts, listCompanies, searchJobs } from "@/lib/data";
 import { TZ_PAGES } from "@/lib/landings";
@@ -148,8 +149,8 @@ export default async function Home() {
           <SectionHeading title="Find jobs by location and time zone" sub="Every job says which country, states, provinces and hours it works with." />
           <div className="grid gap-4 md:grid-cols-2">
             {[
-              { href: "/remote/usa", title: "Remote jobs in the USA", count: counts.countries.US ?? 0, flag: "🇺🇸" },
-              { href: "/remote/canada", title: "Remote jobs in Canada", count: counts.countries.CA ?? 0, flag: "🇨🇦" },
+              { href: "/remote/usa", title: "Remote jobs in the USA", count: counts.countries.US ?? 0, flag: <FlagUS className="h-6 w-9" /> },
+              { href: "/remote/canada", title: "Remote jobs in Canada", count: counts.countries.CA ?? 0, flag: <FlagCA className="h-6 w-9" /> },
             ].map((c) => (
               <SpotlightCard key={c.href} spotlightColor="rgba(96, 180, 251, 0.6)" spotlightSize={320} style={{ "--spotlight-card-surface": "#0f172a" } as React.CSSProperties} className="group flex items-center justify-between rounded-2xl! p-7! text-white">
                 <div>

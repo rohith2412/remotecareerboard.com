@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandAurora } from "./Fancy";
+import { CheckIcon } from "./icons";
 import { Logo } from "./ui";
 
 export function GoogleMark() {
@@ -41,7 +42,7 @@ export function AuthCard({ title, sub, error, google, next, children, footer }: 
           <ul className="mt-8 space-y-4 text-slate-300">
             {["Save jobs and come back to them on any device", "Only real remote roles, straight from company career pages", "Filtered to where you live, with time zones and pay"].map((t) => (
               <li key={t} className="flex gap-3">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">✓</span>
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white"><CheckIcon /></span>
                 {t}
               </li>
             ))}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { JobCard as Job } from "@/lib/data";
 import { isFresh, levelLabel, postedAgo, salaryLabel, timeZoneLabel } from "@/lib/job-seo";
 import { CompanyLogo } from "./CompanyLogo";
+import { StarIcon } from "./icons";
 
 export function JobCard({ job, saved }: { job: Job; saved?: boolean }) {
   const pay = salaryLabel(job);
@@ -22,7 +23,7 @@ export function JobCard({ job, saved }: { job: Job; saved?: boolean }) {
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             {fresh && <span className="rounded-full bg-brand-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">New</span>}
-            {saved && <span className="text-xs font-medium text-amber-600">★ Saved</span>}
+            {saved && <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600"><StarIcon filled className="h-3.5 w-3.5" />Saved</span>}
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">

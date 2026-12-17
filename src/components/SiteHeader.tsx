@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AccountMenu } from "./AccountMenu";
+import { FlagCA, FlagUS } from "./icons";
 import { Logo } from "./ui";
 
 const icon = "h-4 w-4 shrink-0";
@@ -18,8 +19,8 @@ const NAV = [
       </svg>
     ),
   },
-  { href: "/remote/usa", label: "USA", icon: <span aria-hidden>🇺🇸</span> },
-  { href: "/remote/canada", label: "Canada", icon: <span aria-hidden>🇨🇦</span> },
+  { href: "/remote/usa", label: "USA", icon: <FlagUS /> },
+  { href: "/remote/canada", label: "Canada", icon: <FlagCA /> },
   {
     href: "/companies",
     label: "Companies",

@@ -50,10 +50,11 @@ body {
    Adapted from "angry-dragonfly-60" by Sergestra (Sergio Estrada) on uiverse.io, MIT License,
    Copyright 2026 Sergestra. https://uiverse.io/Sergestra/angry-dragonfly-60 */
 .apply-btn {
+  --apply-h: 38px;
   display: flex;
   flex-direction: column;
   width: 112px;
-  height: 38px;
+  height: var(--apply-h);
   border-radius: 0.5em;
   box-shadow: 0 0.5em 0.9em 0 rgba(30, 143, 255, 0.35);
   overflow: hidden;
@@ -63,7 +64,7 @@ body {
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  height: 38px;
+  height: var(--apply-h);
   padding: 0 0.9em;
   font-size: 14px;
   font-weight: 700;
@@ -86,7 +87,16 @@ body {
 }
 .apply-btn:hover > span,
 .apply-btn:focus-visible > span {
-  transform: translateY(-38px);
+  transform: translateY(calc(-1 * var(--apply-h)));
+}
+.apply-btn-lg {
+  --apply-h: 52px;
+  width: 100%;
+  border-radius: 0.75rem;
+}
+.apply-btn-lg > span {
+  padding: 0 1.25em;
+  font-size: 16px;
 }
 .apply-btn:active {
   transform: scale(0.95);
