@@ -1,0 +1,139 @@
+import { prettyLocation } from "@/lib/place-names";
+import { createHash } from "node:crypto";
+import { inUsOrCanada } from "@/lib/geo";
+import { classifyRemote } from "@/lib/remote";
+import { htmlToText } from "@/lib/text";
+
+// A job as read from a company's job board or career page, before it's matched against what we already know.
+export type ExtractedJob = {
+  // The job's id on its source (stable across checks).
+  externalId: string;
+  title: string;
+  url: string;
+  // Each place the job is offered, as the source wrote it.
+  locations: string[];
+  remote: boolean;
+  department: string;
+  employmentType: string;
+  postedAt: Date | null;
+  // Plain text; empty when the source lists jobs without descriptions (read later, only for jobs we publish).
+  description: string;
+  salary: string;
+};
+
+const ENTITY = /&(amp|lt|gt|quot|apos|nbsp|#39|#x27|#\d+);/g;
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", "#39": "'", "#x27": "'" };
+
+export function decodeEntities(s: string) {
+  return s.replace(ENTITY, (m, e: string) => NAMED[e] ?? (e.startsWith("#") ? String.fromCharCode(Number(e.slice(1))) : m));
+}
+
+// Titles without the gender tags and stray spacing some boards add, e.g. "Engineer (m/f/d)".
+export function cleanTitle(title: string) {
+  return decodeEntities(title)
+    .replace(/\s*[([]\s*(?:[mwfdx*]\s*\/\s*){1,3}[mwfdx*]\s*[)\]]/gi, "")
+    .replace(/\s*\((?:all genders|f\/m\/d|m\/f\/x)\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function textOf(html: string, max = 8000) {
+  return htmlToText(decodeEntities(html)).slice(0, max);
+}
+
+export function place(...parts: (string | null | undefined)[]) {
+  const seen = new Set<string>();
+  return parts
+    .map((p) => (p ?? "").trim())
+    .filter((p) => p && !seen.has(p.toLowerCase()) && seen.add(p.toLowerCase()))
+    .join(", ");
+}
+
+const COUNTRY_NAMES: Record<string, string> = { us: "United States", usa: "United States", ca: "Canada", can: "Canada" };
+export function countryName(code: string | null | undefined) {
+  const c = (code ?? "").trim();
+  return COUNTRY_NAMES[c.toLowerCase()] ?? c;
+}
+
+// Whether a job may be remote and open to the US or Canada, from what its board's list says: kept when it surely is,
+// and when it may be once its description is read ("Remote" with no country). On-site, hybrid and remote jobs in
+// other countries are dropped here. The full check, with the description, runs before a job is published.
+export function inRegion(job: Pick<ExtractedJob, "locations" | "remote"> & { title?: string; description?: string }) {
+  return classifyRemote({ title: job.title ?? "", locations: job.locations, remote: job.remote, description: job.description || undefined }).status !== "reject";
+}
+
+// A short label of the places: up to three places, US and Canada first.
+export function locationLabel(job: Pick<ExtractedJob, "locations" | "remote">) {
+  const ours = job.locations.filter(inUsOrCanada);
+  const rest = job.locations.filter((l) => !inUsOrCanada(l));
+  const places = [...ours, ...rest].slice(0, 3);
+  const label = places.join("; ");
+  if (!label) return job.remote ? "Remote" : "";
+  return job.remote && !/remote/i.test(label) ? `${label} (Remote)` : label;
+}
+
+// Job types, from the source's employment type and the title.
+export function experienceType(employmentType: string, title: string) {
+  const t = `${employmentType} ${title}`.toLowerCase();
+  if (/co-?op/.test(t)) return "Co-op";
+  if (/\bintern(ship)?s?\b|werkstudent|working student/.test(t)) return "Internship";
+  if (/contract|freelance|temporary|temp\b|fixed[- ]term/.test(employmentType.toLowerCase())) return "Contract";
+  if (/part[- ]?time/.test(employmentType.toLowerCase())) return "Part-time";
+  return "Full-time";
+}
+
+const CURRENCY: Record<string, string> = { USD: "$", CAD: "CA$", EUR: "€", GBP: "£" };
+export function salaryText(min?: number | null, max?: number | null, currency = "USD", unit = "") {
+  if (!min && !max) return "";
+  const sym = CURRENCY[currency.toUpperCase()] ?? `${currency.toUpperCase()} `;
+  const fmt = (n: number) => `${sym}${Math.round(n).toLocaleString("en-US")}`;
+  const range = min && max && min !== max ? `${fmt(min)}–${fmt(max)}` : fmt((min || max)!);
+  const per = unit.toLowerCase().replace(/^per[- ]/, "");
+  const label = /hour/.test(per) ? " per hour" : /year|annual/.test(per) ? " per year" : /month/.test(per) ? " per month" : "";
+  return `${range}${label}`;
+}
+
+// A date the source gave, if it's believable.
+export function postedDate(value: unknown, now = Date.now()): Date | null {
+  if (value == null || value === "") return null;
+  const d = typeof value === "number" ? new Date(value) : new Date(String(value));
+  const t = d.getTime();
+  if (!Number.isFinite(t) || t > now + 86_400_000 || t < Date.parse("2000-01-01")) return null;
+  return d;
+}
+
+// Changes to these mean the posting changed.
+export function fingerprint(job: ExtractedJob) {
+  return createHash("sha1").update([job.title, job.locations.join("|"), job.url, job.remote ? "r" : ""].join("\n")).digest("hex");
+}
+
+// Postings that are the same role in several places share this key.
+export function roleKey(title: string) {
+  return cleanTitle(title).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Some boards write places as codes: "US-CA-Menlo Park" or "USA - New York, NY" read better as "Menlo Park, CA".
+export function tidyPlace(p: string) {
+  const office = prettyLocation(p);
+  if (office !== p) return office;
+  const coded = p.match(/^(?:US|USA|CA|CAN)\s*-\s*([A-Z]{2})\s*-\s*(.+)$/);
+  if (coded) return `${coded[2].trim()}, ${coded[1]}`;
+  return p.replace(/^(?:US|USA)\s+-\s+(?=.+,\s*[A-Z]{2}$)/, "");
+}
+
+export function finish(job: ExtractedJob): ExtractedJob {
+  const seen = new Set<string>();
+  const locations = (job.locations ?? [])
+    .map((l) => tidyPlace(decodeEntities(String(l ?? "")).replace(/\s+/g, " ").trim()))
+    .filter((l) => l && !seen.has(l.toLowerCase()) && seen.add(l.toLowerCase()));
+  return {
+    ...job,
+    title: cleanTitle(String(job.title ?? "")),
+    locations,
+    remote: job.remote || locations.some((l) => /\bremote\b/i.test(l)),
+    department: decodeEntities(job.department ?? "").trim(),
+    employmentType: (job.employmentType ?? "").trim(),
+    salary: job.salary ?? "",
+    description: job.description ?? "",
+  };
+}
