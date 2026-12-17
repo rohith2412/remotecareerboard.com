@@ -41,6 +41,11 @@ describe("accounts and sign-in", () => {
     expect(isAdmin(owner("password"))).toBe(false);
     expect(isAdmin({ ...owner("google"), email: "someone@example.com" })).toBe(false);
     expect(isAdmin(null)).toBe(false);
+    // Once Google is set up, an old admin-password login no longer counts.
+    process.env.GOOGLE_CLIENT_ID = "id";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    expect(isAdmin(owner("admin-password"))).toBe(false);
+    expect(isAdmin(owner("google"))).toBe(true);
   });
 
   it("takes the admin password only for the admin email, and only until Google is set up", () => {

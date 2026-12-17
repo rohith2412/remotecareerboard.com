@@ -37,7 +37,8 @@ export function isAdminEmail(email: string) {
 
 // The admin: an admin email that Google confirmed, or that used the admin password.
 export function isAdmin(s: Session | null): boolean {
-  return Boolean(s && isAdminEmail(s.email) && (s.via === "google" || s.via === "admin-password"));
+  // Google's word for it; the stand-in admin password only counts until Google sign-in is set up.
+  return Boolean(s && isAdminEmail(s.email) && (s.via === "google" || (s.via === "admin-password" && !googleConfigured())));
 }
 
 const b64url = (buf: Buffer) => buf.toString("base64url");
