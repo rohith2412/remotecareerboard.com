@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Filters } from "@/lib/landings";
 import { TIME_ZONES } from "@/lib/remote";
 import { LEVELS, ROLES } from "@/lib/roles";
+import { PendingMark } from "./PendingMark";
 import { SearchIcon } from "./ui";
 
 // The search page's filters as chips. Each chip is a plain link to the same search with that one choice
@@ -40,12 +41,14 @@ function Chip({ params, k, v, children, block = false }: { params: Params; k: st
       href={hrefWith(params, k, v)}
       rel="nofollow"
       scroll={false}
+      prefetch={false}
       aria-pressed={on}
       className={`inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-[13px] font-medium transition ${block ? "w-full" : ""} ${
         on ? "border-slate-900 bg-slate-900 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:text-slate-900"
       }`}
     >
       {children}
+      <PendingMark />
     </Link>
   );
 }
@@ -76,8 +79,9 @@ export function FilterPanel({ filters, params, total }: { filters: Filters; para
           </p>
         </div>
         {(active > 0 || params.q) && (
-          <Link href="/jobs" scroll={false} className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+          <Link href="/jobs" scroll={false} prefetch={false} className="rounded-lg px-2 py-1 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900">
             Clear all
+            <PendingMark />
           </Link>
         )}
       </div>
@@ -123,8 +127,9 @@ export function FilterPanel({ filters, params, total }: { filters: Filters; para
           {COUNTRIES.map((c) => {
             const on = (params.country ?? "") === c.v;
             return (
-              <Link key={c.label} href={hrefWith(params, "country", c.v)} rel="nofollow" scroll={false} aria-pressed={on} className={`rounded-lg py-1.5 text-center text-[13px] font-medium transition ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
+              <Link key={c.label} href={hrefWith(params, "country", c.v)} rel="nofollow" scroll={false} prefetch={false} aria-pressed={on} className={`rounded-lg py-1.5 text-center text-[13px] font-medium transition ${on ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-900"}`}>
                 {c.label}
+                <PendingMark />
               </Link>
             );
           })}

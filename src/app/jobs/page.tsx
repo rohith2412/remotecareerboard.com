@@ -46,7 +46,7 @@ export default async function JobsPage({ searchParams }: Props) {
           </div>
         </aside>
 
-        <section className="min-w-0">
+        <section className="job-results min-w-0">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Remote jobs in the US &amp; Canada</h1>

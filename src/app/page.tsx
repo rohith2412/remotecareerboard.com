@@ -130,7 +130,7 @@ export default async function Home() {
             <SectionHeading title="Browse by category" sub="Remote roles across every kind of work." />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {roles.map((r) => (
-                <SpotlightCard key={r.slug} theme="light" spotlightColor="rgba(16, 185, 129, 0.55)" spotlightSize={220} className="group rounded-2xl! p-5! transition hover:-translate-y-0.5">
+                <SpotlightCard key={r.slug} theme="light" spotlightColor="rgba(30, 144, 255, 0.5)" spotlightSize={220} className="group rounded-2xl! p-5! transition hover:-translate-y-0.5">
                   <Link href={`/remote/${r.slug}`} className="font-semibold text-slate-900 after:absolute after:inset-0 after:z-[2] group-hover:text-brand-700">
                     {r.label}
                   </Link>
@@ -151,7 +151,7 @@ export default async function Home() {
               { href: "/remote/usa", title: "Remote jobs in the USA", count: counts.countries.US ?? 0, flag: "🇺🇸" },
               { href: "/remote/canada", title: "Remote jobs in Canada", count: counts.countries.CA ?? 0, flag: "🇨🇦" },
             ].map((c) => (
-              <SpotlightCard key={c.href} spotlightColor="rgba(52, 211, 153, 0.6)" spotlightSize={320} style={{ "--spotlight-card-surface": "#0f172a" } as React.CSSProperties} className="group flex items-center justify-between rounded-2xl! p-7! text-white">
+              <SpotlightCard key={c.href} spotlightColor="rgba(96, 180, 251, 0.6)" spotlightSize={320} style={{ "--spotlight-card-surface": "#0f172a" } as React.CSSProperties} className="group flex items-center justify-between rounded-2xl! p-7! text-white">
                 <div>
                   <div className="text-3xl">{c.flag}</div>
                   <Link href={c.href} className="mt-3 block text-xl font-bold after:absolute after:inset-0 after:z-[2]">

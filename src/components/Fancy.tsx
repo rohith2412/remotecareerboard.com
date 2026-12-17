@@ -8,11 +8,11 @@ import LogoLoop from "./reactbits/LogoLoop";
 import RotatingText from "./reactbits/RotatingText";
 import { CompanyLogo } from "./CompanyLogo";
 
-// Brand emerald into sky blue, drifting across the top of a dark section.
+// Brand blue into sky and indigo, drifting across the top of a dark section.
 export function BrandAurora({ className = "", height = 0.42 }: { className?: string; height?: number }) {
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 ${className}`}>
-      <Aurora colorStops={["#059669", "#0284c7", "#10b981"]} amplitude={1.1} blend={0.55} height={height} layers={2} speed={0.6} glow={0.5} brightness={0.75} opacity={0.55} mouseInteraction={false} />
+      <Aurora colorStops={["#1e90ff", "#38bdf8", "#6366f1"]} amplitude={1.1} blend={0.55} height={height} layers={2} speed={0.6} glow={0.5} brightness={0.75} opacity={0.55} mouseInteraction={false} />
     </div>
   );
 }

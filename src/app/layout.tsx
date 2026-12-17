@@ -32,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
+        <div aria-hidden className="route-progress" />
         <SiteHeader />
 
         <main className="flex-1">{children}</main>
