@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { engineStats } from "@/lib/career-pages/stats";
 import { firewallSummary } from "@/lib/firewall-store";
 import { loadRules } from "@/lib/firewall-store";
@@ -26,10 +28,18 @@ export default async function AdminPage({ searchParams }: Props) {
   await connection();
   const { msg } = await searchParams;
   const [s, fw, rules] = await Promise.all([engineStats(), firewallSummary(1), loadRules()]);
+  const email = readSession((await cookies()).get(SESSION_COOKIE)?.value);
   const n = (v: number) => v.toLocaleString("en-US");
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-stone-900">Admin</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold text-stone-900">Admin</h1>
+        {email && (
+          <form action="/api/auth/signout" method="post" className="text-sm text-stone-600">
+            {email} · <button className="text-brand-700 hover:underline">Sign out</button>
+          </form>
+        )}
+      </div>
       {msg && <p className="rounded-lg bg-brand-50 px-4 py-2 text-brand-900">{msg}</p>}
 
       <section className={`${box} grid grid-cols-2 gap-4 sm:grid-cols-4`}>

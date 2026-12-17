@@ -147,12 +147,13 @@ export type VerifyReport = { checked: number; added: number; names: string[]; to
 // rest of the run.
 const NOT_NOW = new Set(["rate_limited", "blocked", "robots_unavailable", "timeout", "network_error", "server_error"]);
 
-async function claimNext(now: Date, skipTypes: Set<string>, keys?: RegExp) {
+async function claimNext(now: Date, skipTypes: Set<string>, keys?: RegExp, skipIds: unknown[] = []) {
   const recheckBefore = new Date(now.getTime() - RECHECK_DAYS * DAY);
   return (await DiscoveredBoard.findOneAndUpdate(
     {
       ...(skipTypes.size ? { type: { $nin: [...skipTypes] } } : {}),
       ...(keys ? { key: { $regex: keys } } : {}),
+      ...(skipIds.length ? { _id: { $nin: skipIds } } : {}),
       $or: [
         { status: "candidate" },
         { status: { $in: ["too_few", "unreadable"] }, checkedAt: { $lt: recheckBefore } },
@@ -176,9 +177,11 @@ export async function verifyCandidates(opts: { budgetMs: number; concurrency?: n
   report.activeCompanies = await MonitoredCompany.countDocuments({ status: "active" });
 
   const skipTypes = new Set<string>();
+  // Boards put off during this run: never asked again until a later run.
+  const skipIds: unknown[] = [];
   async function worker() {
     while (Date.now() - started < opts.budgetMs && report.activeCompanies < DISCOVERY_TARGET) {
-      const board = await claimNext(opts.now ?? new Date(), skipTypes, opts.keys);
+      const board = await claimNext(opts.now ?? new Date(), skipTypes, opts.keys, skipIds);
       if (!board) return;
       report.checked++;
       const settle = (set: Record<string, unknown>) => DiscoveredBoard.updateOne({ _id: board._id }, { $set: set });
@@ -227,6 +230,14 @@ export async function verifyCandidates(opts: { budgetMs: number; concurrency?: n
       if (NOT_NOW.has(x.outcome)) {
         // A job board's limit applies to every company on it; a company's own site only to itself.
         if (board.type !== "directory") skipTypes.add(board.type);
+        skipIds.push(board._id);
+        // A company's own site that blocks bots stays alone until the next recheck, weeks away; a busy one waits
+        // for the next run.
+        if (board.type === "directory" && x.outcome === "blocked") {
+          await settle({ status: "unreadable", note: "The site blocks automated visitors." });
+          report.unreadable++;
+          continue;
+        }
         await settle({ status: "candidate", note: `Not now: ${x.outcome}` });
         report.deferred++;
         continue;

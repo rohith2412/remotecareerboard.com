@@ -53,8 +53,40 @@ PROVINCE_BY_NAME["québec"] = "QC";
 STATE_BY_NAME["washington state"] = "WA";
 
 // States and provinces a piece of text names. Two-letter codes count only in capitals and only in short place text.
-export function regionsIn(text: string, { codes = true } = {}): string[] {
+// Big metro areas as boards write them in remote places ("Remote - NYC", "Remote - Toronto"). Only used on places,
+// never on descriptions, where a city is usually just where the company has an office.
+const METROS: [RegExp, string][] = [
+  [/\b(new york city|nyc|new york metro|brooklyn|manhattan)\b/i, "US-NY"],
+  [/\b(san francisco|sf bay area|bay area|silicon valley|san jose|oakland|palo alto|mountain view|los angeles|san diego|sacramento|irvine)\b/i, "US-CA"],
+  [/\b(seattle|bellevue|redmond)\b/i, "US-WA"],
+  [/\b(austin|dallas|houston|san antonio|fort worth)\b/i, "US-TX"],
+  [/\b(chicago)\b/i, "US-IL"],
+  [/\b(boston)\b/i, "US-MA"],
+  [/\b(denver|boulder)\b/i, "US-CO"],
+  [/\b(atlanta)\b/i, "US-GA"],
+  [/\b(miami|tampa|orlando)\b/i, "US-FL"],
+  [/\b(phoenix|scottsdale|tempe)\b/i, "US-AZ"],
+  [/\b(salt lake city)\b/i, "US-UT"],
+  [/\b(minneapolis)\b/i, "US-MN"],
+  [/\b(philadelphia|pittsburgh)\b/i, "US-PA"],
+  [/\b(washington,?\s*d\.?c\.?)\b/i, "US-DC"],
+  [/\b(nashville)\b/i, "US-TN"],
+  [/\b(charlotte|raleigh|durham)\b/i, "US-NC"],
+  [/\b(detroit)\b/i, "US-MI"],
+  [/\b(las vegas)\b/i, "US-NV"],
+  [/\b(baltimore)\b/i, "US-MD"],
+  [/\b(toronto|ottawa|waterloo|mississauga)\b/i, "CA-ON"],
+  [/\b(montr[eé]al|quebec city)\b/i, "CA-QC"],
+  [/\b(vancouver|burnaby)\b/i, "CA-BC"],
+  [/\b(calgary|edmonton)\b/i, "CA-AB"],
+  [/\b(winnipeg)\b/i, "CA-MB"],
+  [/\b(halifax)\b/i, "CA-NS"],
+];
+
+// caState: read a bare "CA" as California (the job's other places are all in the US).
+export function regionsIn(text: string, { codes = true, cities = false, caState = false } = {}): string[] {
   const out = new Set<string>();
+  if (cities) for (const [re, region] of METROS) if (re.test(text)) out.add(region);
   for (const m of text.matchAll(STATE_NAMES)) out.add(`US-${STATE_BY_NAME[m[1].toLowerCase().replace(/\s+/g, " ")]}`);
   for (const m of text.matchAll(PROVINCE_NAMES)) out.add(`CA-${PROVINCE_BY_NAME[m[1].toLowerCase().replace(/\s+/g, " ")]}`);
   if (codes) {
@@ -66,7 +98,7 @@ export function regionsIn(text: string, { codes = true } = {}): string[] {
       if (c === "CA") {
         // "Remote - CA" alone is usually Canada; "San Francisco, CA" and "CA, OR, WA" are California.
         const afterCity = /[a-z]\s*,\s*$/.test(text.slice(0, m.index! + m[1].length));
-        out.add(stateCodes.length || afterCity ? "US-CA" : "CA");
+        out.add(stateCodes.length || afterCity || caState ? "US-CA" : "CA");
         continue;
       }
       if (US_STATES[c]) out.add(`US-${c}`);
@@ -129,7 +161,7 @@ type Scope = { countries: Set<Country>; regions: string[]; anywhere: boolean; el
 
 // Where a remote place is open: "Remote - US" → US; "Remote (Canada)" → CA; "Remote, North America" → both;
 // "Remote - Texas" → US limited to TX; "Remote - EMEA" → elsewhere; "Remote" → nothing named.
-export function remoteScope(place: string): Scope {
+export function remoteScope(place: string, { caState = false } = {}): Scope {
   const text = place.replace(REMOTE_PLACE, " ").replace(/\s+/g, " ").trim();
   const countries = new Set<Country>();
   if (NORTH_AMERICA_SCOPE.test(text)) {
@@ -138,8 +170,9 @@ export function remoteScope(place: string): Scope {
   }
   if (US_SCOPE.test(text)) countries.add("US");
   if (CA_SCOPE.test(text)) countries.add("CA");
-  const regions = regionsIn(text).filter((r) => r !== "CA");
-  if (regionsIn(text).includes("CA")) countries.add("CA");
+  const found = regionsIn(text, { cities: true, caState });
+  const regions = found.filter((r) => r !== "CA");
+  if (found.includes("CA")) countries.add("CA");
   for (const r of regions) countries.add(r.slice(0, 2) as Country);
   if (!countries.size) for (const c of jobCountries(text)) if (c === "United States" || c === "Canada") countries.add(c === "Canada" ? "CA" : "US");
   const elsewhere = ELSEWHERE.test(text) || /\bindia\b/i.test(text);
@@ -283,13 +316,20 @@ export function classifyRemote(job: RemoteInput): Verdict {
   const regions: string[] = [];
   let anywhere = false;
   let elsewhere = false;
+  // "Remote - CA; Remote - Chicago; Remote - Houston": with only US places beside it, "CA" is California.
+  const placeRegions = remotePlaces.flatMap((p) => remoteScope(p).regions);
+  const caState = placeRegions.some((r) => r.startsWith("US-")) && !placeRegions.some((r) => r.startsWith("CA-")) && !remotePlaces.some((p) => CA_SCOPE.test(p));
+  // Countries some place opens whole ("Remote - US" beside "Remote - NYC"): their states don't limit the job.
+  const whole = new Set<string>();
   for (const p of remotePlaces) {
-    const s = remoteScope(p);
+    const s = remoteScope(p, { caState });
     for (const c of s.countries) countries.add(c);
+    if (!s.regions.length) for (const c of s.countries) whole.add(c);
     regions.push(...s.regions);
     anywhere ||= s.anywhere;
     elsewhere ||= s.elsewhere && !s.countries.size;
   }
+  regions.splice(0, regions.length, ...regions.filter((r) => !whole.has(r.slice(0, 2))));
   // A remote job that lists offices (Lever's and Ashby's remote flag, or a description that says remote) is open in
   // those offices' countries. With a remote place named too, offices are just where the company sits.
   if (!countries.size && !remotePlaces.some((p) => remoteScope(p).countries.size || remoteScope(p).anywhere)) {

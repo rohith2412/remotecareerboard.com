@@ -154,4 +154,19 @@ describe("description regions", () => {
     expect(descriptionRegions("Eligible states: AZ, CO, FL, GA, NC, TX")).toEqual(["US-AZ", "US-CO", "US-FL", "US-GA", "US-NC", "US-TX"]);
     expect(descriptionRegions("We are a remote company.")).toEqual([]);
   });
+
+  it("maps metro areas to states and provinces, and reads a bare CA beside US cities as California", () => {
+    const at = (...locations: string[]) => classifyRemote({ title: "Engineer", locations, remote: true, description: "Remote." });
+    expect(at("Remote - CA", "Remote - Chicago", "Remote - Houston")).toMatchObject({ status: "remote", info: { countries: ["US"], regions: ["US-CA", "US-IL", "US-TX"] } });
+    expect(at("Remote - Toronto")).toMatchObject({ info: { countries: ["CA"], regions: ["CA-ON"], label: "Remote (Canada: ON)" } });
+    expect(at("Remote - CA")).toMatchObject({ info: { countries: ["CA"], regions: [] } });
+    expect(at("Remote - DC", "Remote - NYC", "Remote - SF Bay Area")).toMatchObject({ info: { countries: ["US"], regions: ["US-CA", "US-DC", "US-NY"] } });
+  });
+
+  it("drops state limits when another place opens the whole country", () => {
+    const at = (...locations: string[]) => classifyRemote({ title: "Engineer", locations, remote: true, description: "Remote." });
+    expect(at("Remote - NYC", "Remote - US")).toMatchObject({ info: { countries: ["US"], regions: [], label: "Remote (US)" } });
+    expect(at("Remote - Calgary", "Remote - Canada", "Remote - Montreal")).toMatchObject({ info: { countries: ["CA"], regions: [] } });
+    expect(at("Texas Remote", "Remote - Canada")).toMatchObject({ info: { countries: ["US", "CA"], regions: ["US-TX"] } });
+  });
 });

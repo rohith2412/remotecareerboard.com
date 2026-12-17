@@ -50,6 +50,8 @@ describe.skipIf(!enabled)("finding companies in the demo database", () => {
     const r = await verifyCandidates({ budgetMs: 20_000, concurrency: 1, deps, keys: new RegExp(RUN) });
     expect(r).toMatchObject({ added: 1, tooFew: 1, unreadable: 1, exists: 1, deferred: 1 });
     expect(r.names).toEqual([`Big ${RUN}`]);
+    // Each board is asked once a run, even the one that said "slow down".
+    expect(r.checked).toBe(5);
 
     const { DiscoveredBoard } = await import("@/models/DiscoveredBoard");
     const { MonitoredCompany } = await import("@/models/MonitoredCompany");

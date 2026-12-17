@@ -1,5 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { adminAuthorized, isAdminPath } from "@/lib/admin-auth";
+import { googleConfigured, isAdminPath, passwordAuthorized, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/blocked-ips";
 import { firewallMode, inspect, worthLogging } from "@/lib/firewall";
 import { currentRules, refreshRules } from "@/lib/firewall/admin-rules";
@@ -22,13 +22,26 @@ async function sendReport(url: string, key: string, report: Report) {
   }
 }
 
+const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+
+function adminGate(request: NextRequest): NextResponse | null {
+  const path = request.nextUrl.pathname;
+  if (!isAdminPath(path) || path === "/admin/signin") return null;
+  if (googleConfigured()) {
+    if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return null;
+    if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401, headers: NO_STORE });
+    return NextResponse.redirect(new URL("/admin/signin", request.url));
+  }
+  if (passwordAuthorized(request.headers.get("authorization"))) return null;
+  return new NextResponse("Sign in required", { status: 401, headers: { ...NO_STORE, "WWW-Authenticate": 'Basic realm="admin", charset="UTF-8"' } });
+}
+
 // Runs before every page and API route: the firewall (src/lib/firewall) refuses scrapers before any work is
 // done for them, and keeps a record of what it refused for the admin panel.
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
-  // The admin area asks for its password before anything else.
-  if (isAdminPath(request.nextUrl.pathname) && !adminAuthorized(request.headers.get("authorization"))) {
-    return new NextResponse("Sign in required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="admin", charset="UTF-8"', "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-  }
+  // The admin area checks who's asking before anything else (src/lib/admin-auth.ts).
+  const shut = adminGate(request);
+  if (shut) return shut;
   const mode = firewallMode();
   if (mode === "off") return NextResponse.next();
 
