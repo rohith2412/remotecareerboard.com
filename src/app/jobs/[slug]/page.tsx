@@ -56,9 +56,7 @@ export default async function JobPage({ params }: Props) {
   const role = job.roles.map((r) => ROLE_BY_SLUG.get(r)).find(Boolean);
   const apply = (
     <a href={job.applyUrl} rel="nofollow noopener" target="_blank" className="apply-btn apply-btn-lg">
-      <span>
-        Apply now <span aria-hidden>→</span>
-      </span>
+      Apply now <span aria-hidden>→</span>
     </a>
   );
   return (
