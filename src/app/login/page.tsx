@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthCard, input } from "@/components/AuthCard";
+import { AuthCard, input, submit } from "@/components/AuthCard";
 import { googleConfigured, isAdmin, readSession, safeNext, SESSION_COOKIE } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false, follow: false } };
@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: Props) {
           Password
           <input type="password" name="password" required autoComplete="current-password" placeholder="••••••••" className={input} />
         </label>
-        <button className="w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-700">Log in</button>
+        <button className={submit}>Log in</button>
       </form>
     </AuthCard>
   );

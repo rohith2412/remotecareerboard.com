@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthCard, input } from "@/components/AuthCard";
+import { AuthCard, input, submit } from "@/components/AuthCard";
 import { googleConfigured, readSession, safeNext, SESSION_COOKIE } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Create your account", robots: { index: false, follow: false } };
@@ -43,8 +43,8 @@ export default async function SignupPage({ searchParams }: Props) {
           Password
           <input type="password" name="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" className={input} />
         </label>
-        <button className="w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-brand-700">Create account</button>
-        <p className="text-center text-xs text-slate-400">By signing up you agree to use the site fairly. We never sell your email.</p>
+        <button className={submit}>Create account</button>
+        <p className="text-xs text-slate-400">We never sell your email.</p>
       </form>
     </AuthCard>
   );
