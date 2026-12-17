@@ -13,8 +13,9 @@ export function Logo({ dark = false }: { dark?: boolean }) {
           <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" />
         </svg>
       </span>
-      <span className={`whitespace-nowrap text-sm font-bold tracking-tight min-[360px]:text-[15px] sm:text-lg ${dark ? "text-white" : "text-slate-900"}`}>
-        Remote Career <span className="text-brand-600">Board</span>
+      <span className={`whitespace-nowrap text-[13px] font-bold tracking-tight min-[360px]:text-[15px] sm:text-lg ${dark ? "text-white" : "text-slate-900"}`}>
+        remotecareer<span className="text-brand-600">board</span>
+        <span className="font-semibold text-slate-400">.com</span>
       </span>
     </span>
   );
