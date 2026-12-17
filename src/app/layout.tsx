@@ -26,7 +26,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Link href="/remote/usa" className="hidden hover:text-brand-700 sm:inline">USA</Link>
               <Link href="/remote/canada" className="hidden hover:text-brand-700 sm:inline">Canada</Link>
               <Link href="/companies" className="hover:text-brand-700">Companies</Link>
-              <Link href="/login" prefetch={false} rel="nofollow" className="rounded-lg border border-stone-300 px-2.5 py-0.5 hover:border-brand-600 hover:text-brand-700">Log in</Link>
             </nav>
           </div>
         </header>

@@ -38,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="mb-6 text-center">
           <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-xl text-brand-600">●</span>
           <h1 className="mt-3 text-xl font-bold text-stone-900">Log in to {SITE_NAME}</h1>
-          <p className="mt-1 text-sm text-stone-500">For the site&apos;s admins.</p>
+          <p className="mt-1 text-sm text-stone-500">Admin area.</p>
         </div>
 
         {signedout && !error && <p className="mb-4 rounded-lg bg-stone-100 px-3 py-2 text-center text-sm text-stone-700">You&apos;re signed out.</p>}
