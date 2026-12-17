@@ -2,7 +2,7 @@
 export function Description({ text }: { text: string }) {
   const blocks = text.split(/\n{2,}/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean));
   return (
-    <div className="prose-job text-[15px] text-stone-800">
+    <div className="prose-job text-[15.5px]">
       {blocks.map((lines, i) => {
         if (!lines.length) return null;
         if (lines.every((l) => /^[•\-*]\s/.test(l))) {
@@ -17,7 +17,7 @@ export function Description({ text }: { text: string }) {
         // A short line on its own reads as a heading ("Requirements", "About you").
         if (lines.length === 1 && lines[0].length < 60 && !/[.!?]$/.test(lines[0])) {
           return (
-            <h3 key={i} className="mb-2 mt-5 font-semibold text-stone-900">
+            <h3 key={i} className="mb-3 mt-7 text-lg font-bold">
               {lines[0].replace(/:$/, "")}
             </h3>
           );

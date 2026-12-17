@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CompanyLogo } from "@/components/CompanyLogo";
+import Link from "next/link";
 import { JobList } from "@/components/JobCard";
+import { Container } from "@/components/ui";
 import { getCompany } from "@/lib/data";
 import { TZ_NAMES } from "@/lib/landings";
 import type { TimeZone } from "@/lib/remote";
@@ -36,25 +38,36 @@ export default async function CompanyPage({ params }: Props) {
   const zones = [...new Set(c.jobList.flatMap((j) => j.timeZones).filter((z) => z !== "any"))] as TimeZone[];
   return (
     <>
-      <header className="flex items-center gap-4">
-        <CompanyLogo name={c.name} logo={c.logo} size={64} />
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{c.name} Remote Jobs</h1>
-          <p className="mt-1 text-stone-600">
-            {c.jobs} open remote {c.jobs === 1 ? "role" : "roles"}: {us} open to the US, {ca} open to Canada
-            {zones.length ? `; some ask for ${zones.map((z) => TZ_NAMES[z]).join(", ")} hours` : ""}.
-            {c.domain && (
-              <>
-                {" "}
-                <a href={`https://${c.domain}`} rel="nofollow noopener" target="_blank" className="text-brand-700 hover:underline">{c.domain}</a>
-              </>
-            )}
-          </p>
-        </div>
-      </header>
-      <div className="mt-6">
+      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
+        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
+        <Container className="relative py-10 sm:py-14">
+          <nav className="mb-5 flex gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
+            <Link href="/companies" className="hover:text-brand-700">Companies</Link>
+            <span className="text-slate-300">/</span>
+            <span>{c.name}</span>
+          </nav>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <CompanyLogo name={c.name} logo={c.logo} size={80} />
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{c.name} Remote Jobs</h1>
+              <div className="mt-3 flex flex-wrap gap-2 text-sm">
+                <span className="rounded-full bg-brand-600 px-3 py-1 font-medium text-white">{c.jobs} open {c.jobs === 1 ? "role" : "roles"}</span>
+                {us > 0 && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{us} open to the US</span>}
+                {ca > 0 && <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-700">{ca} open to Canada</span>}
+                {zones.length > 0 && <span className="rounded-full bg-sky-50 px-3 py-1 text-sky-800">Some ask for {zones.map((z) => TZ_NAMES[z]).join(", ")} hours</span>}
+                {c.domain && (
+                  <a href={`https://${c.domain}`} rel="nofollow noopener" target="_blank" className="rounded-full border border-slate-200 px-3 py-1 text-slate-600 hover:border-brand-300 hover:text-brand-700">
+                    {c.domain} ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        </Container>
+      </section>
+      <Container className="py-10">
         <JobList jobs={c.jobList} />
-      </div>
+      </Container>
     </>
   );
 }

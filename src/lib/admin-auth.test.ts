@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createSession, emailFromIdToken, isAdminPath, noteFailedAttempt, passwordLoginEnabled, passwordMatches, readSession, tooManyAttempts } from "./admin-auth";
+import { adminPasswordLogin, checkPassword, claimsFromIdToken, createSession, hashPassword, isAdmin, isAdminPath, noteFailedAttempt, readSession, safeNext, tooManyAttempts, type Session } from "./admin-auth";
 
 const token = (claims: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const env = { ...process.env };
+const owner = (via: Session["via"]): Session => ({ uid: "u1", email: "owner@example.com", name: "Owner", via });
 
-describe("admin sign-in", () => {
+describe("accounts and sign-in", () => {
   beforeEach(() => {
     process.env.AUTH_SECRET = "test-secret";
-    process.env.ADMIN_EMAILS = "Owner@Example.com, second@example.com";
+    process.env.ADMIN_EMAILS = "Owner@Example.com";
     process.env.ADMIN_PASSWORD = "pw";
+    delete process.env.GOOGLE_CLIENT_ID;
+    delete process.env.GOOGLE_CLIENT_SECRET;
   });
   afterEach(() => {
     process.env = { ...env };
@@ -16,42 +19,66 @@ describe("admin sign-in", () => {
 
   it("guards /admin and /api/admin only", () => {
     expect(isAdminPath("/admin")).toBe(true);
-    expect(isAdminPath("/login")).toBe(false);
     expect(isAdminPath("/api/admin/run")).toBe(true);
+    expect(isAdminPath("/login")).toBe(false);
     expect(isAdminPath("/administrators")).toBe(false);
-    expect(isAdminPath("/jobs")).toBe(false);
   });
 
-  it("accepts its own session until it ends, for listed emails only", () => {
+  it("keeps a session until it ends and refuses tampering", () => {
     const now = Date.now();
-    const { value } = createSession("owner@example.com", now);
-    expect(readSession(value, now)).toBe("owner@example.com");
-    expect(readSession(value, now + 8 * 86_400_000)).toBeNull();
+    const { value } = createSession(owner("password"), now);
+    expect(readSession(value, now)).toMatchObject({ uid: "u1", email: "owner@example.com", via: "password" });
+    expect(readSession(value, now + 31 * 86_400_000)).toBeNull();
     expect(readSession(value.replace(/.$/, (c) => (c === "A" ? "B" : "A")), now)).toBeNull();
     process.env.AUTH_SECRET = "another-secret";
     expect(readSession(value, now)).toBeNull();
-    process.env.AUTH_SECRET = "test-secret";
-    process.env.ADMIN_EMAILS = "second@example.com";
-    expect(readSession(value, now)).toBeNull();
+  });
+
+  it("lets the admin email in only when Google confirmed it, or with the admin password", () => {
+    expect(isAdmin(owner("google"))).toBe(true);
+    expect(isAdmin(owner("admin-password"))).toBe(true);
+    // Someone who signed up with the admin's address and a password of their own: not the admin.
+    expect(isAdmin(owner("password"))).toBe(false);
+    expect(isAdmin({ ...owner("google"), email: "someone@example.com" })).toBe(false);
+    expect(isAdmin(null)).toBe(false);
+  });
+
+  it("takes the admin password only for the admin email, and only until Google is set up", () => {
+    expect(adminPasswordLogin("owner@example.com", "pw")).toBe(true);
+    expect(adminPasswordLogin("owner@example.com", "nope")).toBe(false);
+    expect(adminPasswordLogin("someone@example.com", "pw")).toBe(false);
+    process.env.GOOGLE_CLIENT_ID = "id";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    expect(adminPasswordLogin("owner@example.com", "pw")).toBe(false);
+  });
+
+  it("hashes passwords", () => {
+    const h = hashPassword("correct horse");
+    expect(h).toMatch(/^scrypt\$/);
+    expect(checkPassword("correct horse", h)).toBe(true);
+    expect(checkPassword("wrong horse", h)).toBe(false);
+    expect(hashPassword("correct horse")).not.toBe(h);
   });
 
   it("reads a verified email for this app out of Google's ID token", () => {
-    const ok = { aud: "client", iss: "https://accounts.google.com", exp: Date.now() / 1000 + 600, email: "Owner@Example.com", email_verified: true };
-    expect(emailFromIdToken(token(ok), "client")).toBe("owner@example.com");
-    expect(emailFromIdToken(token({ ...ok, aud: "other" }), "client")).toBeNull();
-    expect(emailFromIdToken(token({ ...ok, iss: "https://evil.example" }), "client")).toBeNull();
-    expect(emailFromIdToken(token({ ...ok, email_verified: false }), "client")).toBeNull();
-    expect(emailFromIdToken(token({ ...ok, exp: Date.now() / 1000 - 10 }), "client")).toBeNull();
-    expect(emailFromIdToken("garbage", "client")).toBeNull();
+    const ok = { aud: "client", iss: "https://accounts.google.com", exp: Date.now() / 1000 + 600, email: "Owner@Example.com", email_verified: true, sub: "123", name: "Owner" };
+    expect(claimsFromIdToken(token(ok), "client")).toEqual({ email: "owner@example.com", sub: "123", name: "Owner" });
+    expect(claimsFromIdToken(token({ ...ok, aud: "other" }), "client")).toBeNull();
+    expect(claimsFromIdToken(token({ ...ok, iss: "https://evil.example" }), "client")).toBeNull();
+    expect(claimsFromIdToken(token({ ...ok, email_verified: false }), "client")).toBeNull();
+    expect(claimsFromIdToken(token({ ...ok, exp: Date.now() / 1000 - 10 }), "client")).toBeNull();
+    expect(claimsFromIdToken("garbage", "client")).toBeNull();
   });
 
-  it("offers the password only until Google is set up, and slows down guessing", () => {
-    expect(passwordLoginEnabled()).toBe(true);
-    expect(passwordMatches("pw")).toBe(true);
-    expect(passwordMatches("nope")).toBe(false);
-    process.env.GOOGLE_CLIENT_ID = "id";
-    process.env.GOOGLE_CLIENT_SECRET = "secret";
-    expect(passwordLoginEnabled()).toBe(false);
+  it("only sends people on to this site after sign-in", () => {
+    expect(safeNext("/jobs/x")).toBe("/jobs/x");
+    expect(safeNext("https://evil.example")).toBe("/");
+    expect(safeNext("//evil.example")).toBe("/");
+    expect(safeNext("/\\evil.example")).toBe("/");
+    expect(safeNext(null)).toBe("/");
+  });
+
+  it("slows down guessing", () => {
     const now = Date.now();
     for (let i = 0; i < 5; i++) noteFailedAttempt("1.2.3.4", now);
     expect(tooManyAttempts("1.2.3.4", now)).toBe(true);

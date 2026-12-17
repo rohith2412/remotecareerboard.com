@@ -41,6 +41,11 @@ export function postedAgo(iso: string, now = Date.now()) {
   return months === 1 ? "1 month ago" : `${months} months ago`;
 }
 
+// Posted within the last two days: the "New" badge.
+export function isFresh(iso: string, now = Date.now()) {
+  return now - new Date(iso).getTime() < 2 * DAY;
+}
+
 export function regionNames(regions: string[]) {
   return regions.map((r) => (r.startsWith("US-") ? US_STATES[r.slice(3)] : CA_PROVINCES[r.slice(3)]) ?? r.slice(3));
 }

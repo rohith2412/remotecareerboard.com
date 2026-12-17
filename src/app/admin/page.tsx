@@ -10,15 +10,15 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 
 type Props = { searchParams: Promise<{ msg?: string }> };
 
-const box = "rounded-xl border border-stone-200 bg-white p-4";
+const box = "rounded-xl border border-slate-200 bg-white p-4";
 const btn = "rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700";
-const input = "rounded-lg border border-stone-300 px-2.5 py-1.5 text-sm";
+const input = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm";
 
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wide text-stone-500">{label}</div>
-      <div className="text-xl font-semibold text-stone-900">{value}</div>
+      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-xl font-semibold text-slate-900">{value}</div>
     </div>
   );
 }
@@ -28,14 +28,14 @@ export default async function AdminPage({ searchParams }: Props) {
   await connection();
   const { msg } = await searchParams;
   const [s, fw, rules] = await Promise.all([engineStats(), firewallSummary(1), loadRules()]);
-  const email = readSession((await cookies()).get(SESSION_COOKIE)?.value);
+  const email = readSession((await cookies()).get(SESSION_COOKIE)?.value)?.email;
   const n = (v: number) => v.toLocaleString("en-US");
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-stone-900">Admin</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Admin</h1>
         {email && (
-          <form action="/api/auth/signout" method="post" className="text-sm text-stone-600">
+          <form action="/api/auth/signout" method="post" className="text-sm text-slate-600">
             {email} · <button className="text-brand-700 hover:underline">Sign out</button>
           </form>
         )}
@@ -55,16 +55,16 @@ export default async function AdminPage({ searchParams }: Props) {
 
       <section className={box}>
         <h2 className="mb-2 font-semibold">Last 24 hours</h2>
-        <p className="text-sm text-stone-700">
+        <p className="text-sm text-slate-700">
           {n(s.last24h.checks)} checks ({n(s.last24h.succeeded)} ok, avg {Math.round(s.last24h.avgMs / 100) / 10}s) · {n(s.last24h.jobsFound)} jobs read · {n(s.last24h.newJobs)} new tracked · {n(s.last24h.published)} published · {n(s.last24h.closedJobs)} closed · {n(s.last24h.duplicates)} same role
         </p>
-        <p className="mt-1 text-sm text-stone-500">Outcomes: {Object.entries(s.last24h.outcomes).map(([k, v]) => `${k} ${v}`).join(", ") || "none yet"}</p>
-        {s.jobs.skipped24h.length > 0 && <p className="mt-1 text-sm text-stone-500">Not published (failed the remote check): {s.jobs.skipped24h.map((r) => `${r.reason} ${r.count}`).join(", ")}</p>}
+        <p className="mt-1 text-sm text-slate-500">Outcomes: {Object.entries(s.last24h.outcomes).map(([k, v]) => `${k} ${v}`).join(", ") || "none yet"}</p>
+        {s.jobs.skipped24h.length > 0 && <p className="mt-1 text-sm text-slate-500">Not published (failed the remote check): {s.jobs.skipped24h.map((r) => `${r.reason} ${r.count}`).join(", ")}</p>}
       </section>
 
       <section className={box}>
         <h2 className="mb-2 font-semibold">Finding new companies</h2>
-        <p className="text-sm text-stone-700">
+        <p className="text-sm text-slate-700">
           {s.discovery.enabled ? "On" : "Off"} · {n(s.discovery.boardsFound)} boards and companies found · {n(s.discovery.waiting)} waiting to be read · {n(s.discovery.companiesFound)} added ({n(s.discovery.added24h)} today) · {n(s.discovery.tooFew)} with no remote US/Canada jobs · {n(s.discovery.unreadable)} unreadable
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -74,12 +74,12 @@ export default async function AdminPage({ searchParams }: Props) {
           <form action="/api/admin/settings" method="post">
             <input type="hidden" name="what" value="discovery" />
             <input type="hidden" name="on" value={s.discovery.enabled ? "0" : "1"} />
-            <button className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm">{s.discovery.enabled ? "Stop finding companies" : "Start finding companies"}</button>
+            <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">{s.discovery.enabled ? "Stop finding companies" : "Start finding companies"}</button>
           </form>
           <form action="/api/admin/settings" method="post">
             <input type="hidden" name="what" value="publishing" />
             <input type="hidden" name="on" value={s.publishing.enabled ? "0" : "1"} />
-            <button className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm">{s.publishing.enabled ? "Pause publishing" : "Resume publishing"}</button>
+            <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm">{s.publishing.enabled ? "Pause publishing" : "Resume publishing"}</button>
           </form>
         </div>
       </section>
@@ -90,7 +90,7 @@ export default async function AdminPage({ searchParams }: Props) {
           <ul className="space-y-1 text-sm">
             {s.attention.map((c) => (
               <li key={c.id}>
-                <strong>{c.name}</strong> · {c.status} · {c.outcome} ×{c.failures} <span className="text-stone-500">{c.error.slice(0, 160)}</span>
+                <strong>{c.name}</strong> · {c.status} · {c.outcome} ×{c.failures} <span className="text-slate-500">{c.error.slice(0, 160)}</span>
               </li>
             ))}
           </ul>
@@ -115,10 +115,10 @@ export default async function AdminPage({ searchParams }: Props) {
 
       <section className={box}>
         <h2 className="mb-2 font-semibold">Firewall today</h2>
-        <p className="text-sm text-stone-700">
+        <p className="text-sm text-slate-700">
           {n(fw.requests)} requests · {n(fw.blocked)} refused from {n(fw.addresses)} addresses · {fw.reasons.map((r) => `${r.reason} ${r.count}`).join(", ") || "nothing refused"}
         </p>
-        <p className="mt-1 text-sm text-stone-500">
+        <p className="mt-1 text-sm text-slate-500">
           Blocked countries: {rules.blockCountries.join(", ") || "none"} · Blocked addresses: {rules.blockAddresses.length} · Always allowed: {rules.allowAddresses.length}
         </p>
         <form action="/api/admin/settings" method="post" className="mt-3 flex flex-wrap gap-2">

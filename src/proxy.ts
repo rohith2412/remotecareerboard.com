@@ -1,5 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { isAdminPath, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
+import { isAdmin, isAdminPath, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/blocked-ips";
 import { firewallMode, inspect, worthLogging } from "@/lib/firewall";
 import { currentRules, refreshRules } from "@/lib/firewall/admin-rules";
@@ -27,9 +27,12 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 function adminGate(request: NextRequest): NextResponse | null {
   const path = request.nextUrl.pathname;
   if (!isAdminPath(path)) return null;
-  if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return null;
-  if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401, headers: NO_STORE });
-  return NextResponse.redirect(new URL("/login", request.url));
+  const session = readSession(request.cookies.get(SESSION_COOKIE)?.value);
+  if (isAdmin(session)) return null;
+  if (path.startsWith("/api/")) return NextResponse.json({ error: "Admins only" }, { status: 401, headers: NO_STORE });
+  // Signed in but not the admin: back home. Not signed in: log in first.
+  if (session) return NextResponse.redirect(new URL("/", request.url));
+  return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, request.url));
 }
 
 // Runs before every page and API route: the firewall (src/lib/firewall) refuses scrapers before any work is
@@ -54,7 +57,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   const ip = clientIp(h);
   // Never in the way of a signed-in admin, or of this machine when the site runs locally (not on Vercel).
-  if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
+  if (isAdmin(readSession(request.cookies.get(SESSION_COOKIE)?.value))) return NextResponse.next();
   if (!process.env.VERCEL && /^(127\.|::1$|::ffff:127\.|localhost$)/.test(ip)) return NextResponse.next();
   const country = h.get("x-vercel-ip-country") ?? "";
   const userAgent = h.get("user-agent") ?? "";

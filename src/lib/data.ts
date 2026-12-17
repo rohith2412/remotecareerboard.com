@@ -203,3 +203,16 @@ export async function sitemapJobs(chunk: number) {
     .lean()) as unknown as { slug: string; postedAt: Date }[];
   return docs.map((d) => ({ slug: d.slug, lastModified: d.postedAt }));
 }
+
+// A user's saved jobs that are still open, in the order saved, and how many have closed since.
+export async function savedJobs(uid: string): Promise<{ open: JobCard[]; closed: number }> {
+  await connectDB();
+  const { User } = await import("@/models/User");
+  const user = (await User.findById(uid).select("savedJobs").lean()) as { savedJobs?: string[] } | null;
+  const slugs = user?.savedJobs ?? [];
+  if (!slugs.length) return { open: [], closed: 0 };
+  const docs = (await Job.find({ slug: { $in: slugs }, closedAt: null }).select(CARD_FIELDS).lean()) as unknown as JobDoc[];
+  const bySlug = new Map(docs.map((d) => [d.slug, toCard(d)]));
+  const open = slugs.map((s) => bySlug.get(s)).filter((j): j is JobCard => Boolean(j));
+  return { open, closed: slugs.length - open.length };
+}

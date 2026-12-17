@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompanyLogo } from "@/components/CompanyLogo";
+import { Container, PageHeader } from "@/components/ui";
 import { listCompanies } from "@/lib/data";
 
 export const revalidate = 3600;
@@ -15,19 +16,25 @@ export default async function CompaniesPage() {
   const companies = await listCompanies();
   return (
     <>
-      <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">Companies hiring remotely</h1>
-      <p className="mb-6 mt-2 text-stone-600">{companies.length.toLocaleString("en-US")} companies have remote jobs open to people in the US or Canada right now.</p>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {companies.map((c) => (
-          <li key={c.slug}>
-            <Link href={`/companies/${c.slug}`} className="flex items-center gap-3 rounded-lg border border-stone-200 bg-white px-3 py-2.5 hover:border-brand-600">
-              <CompanyLogo name={c.name} logo={c.logo} size={32} />
-              <span className="flex-1 truncate font-medium text-stone-800">{c.name}</span>
-              <span className="text-sm text-stone-500">{c.jobs} {c.jobs === 1 ? "job" : "jobs"}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PageHeader crumbs={[{ href: "/", label: "Home" }]} title="Companies hiring remotely" intro={`${companies.length.toLocaleString("en-US")} companies have remote jobs open to people in the US or Canada right now.`} />
+      <Container className="py-10">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {companies.map((c) => (
+            <li key={c.slug}>
+              <Link href={`/companies/${c.slug}`} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+                <CompanyLogo name={c.name} logo={c.logo} size={48} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold text-slate-900 group-hover:text-brand-700">{c.name}</div>
+                  <div className="mt-0.5 text-sm text-slate-500">
+                    {c.jobs} remote {c.jobs === 1 ? "job" : "jobs"}
+                  </div>
+                </div>
+                <span className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-500">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Container>
     </>
   );
 }

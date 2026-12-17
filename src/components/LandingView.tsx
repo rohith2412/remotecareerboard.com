@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { JobList } from "./JobCard";
 import { Related } from "./Related";
 import { LinkGrid } from "./LinkGrid";
+import { Container, PageHeader } from "./ui";
 import { facetCounts, searchJobs } from "@/lib/data";
 import { COUNTRY_PAGES, TZ_NAMES, type Landing } from "@/lib/landings";
 import { TIME_ZONES } from "@/lib/remote";
@@ -38,25 +39,32 @@ export async function LandingView({ landing }: { landing: Landing | null }) {
     ? Object.entries(COUNTRY_PAGES).map(([slug, c]) => ({ href: `/remote/${role.slug}/${slug}`, label: `Remote ${role.label} jobs in ${c.country === "CA" ? "Canada" : "the USA"}`, count: counts.countries[c.country] ?? 0 }))
     : [];
 
+  const query = new URLSearchParams(Object.entries(landing.filter).filter(([k, v]) => v !== undefined && k !== "tzStrict").map(([k, v]) => [k, String(v)])).toString();
+  const chip = "rounded-full px-3 py-1 text-sm font-medium";
   return (
     <>
-      <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{landing.h1}</h1>
-      <p className="mt-2 max-w-3xl text-stone-600">{landing.intro}</p>
-      <ul className="mt-4 flex flex-wrap gap-2 text-sm">
-        <li className="rounded-full bg-brand-50 px-3 py-1 font-medium text-brand-700">{total.toLocaleString("en-US")} open jobs</li>
-        {counts.withSalary > 0 && <li className="rounded-full bg-amber-50 px-3 py-1 text-amber-800">{counts.withSalary} with pay listed</li>}
-        {counts.countries.US ? <li className="rounded-full bg-stone-100 px-3 py-1 text-stone-700">{counts.countries.US} open to the US</li> : null}
-        {counts.countries.CA ? <li className="rounded-full bg-stone-100 px-3 py-1 text-stone-700">{counts.countries.CA} open to Canada</li> : null}
-        {landing.kind !== "tz" && zones.length > 0 && <li className="rounded-full bg-sky-50 px-3 py-1 text-sky-800">Named time zones: {zones.join(", ")}</li>}
-      </ul>
-      <div className="mt-6">
+      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/jobs", label: "Remote jobs" }]} title={landing.h1} intro={landing.intro}>
+        <ul className="mt-6 flex flex-wrap gap-2">
+          <li className={`${chip} bg-brand-600 text-white`}>{total.toLocaleString("en-US")} open jobs</li>
+          {counts.withSalary > 0 && <li className={`${chip} bg-brand-50 text-brand-800`}>{counts.withSalary} with salary</li>}
+          {counts.countries.US ? <li className={`${chip} bg-slate-100 text-slate-700`}>{counts.countries.US} open to the US</li> : null}
+          {counts.countries.CA ? <li className={`${chip} bg-slate-100 text-slate-700`}>{counts.countries.CA} open to Canada</li> : null}
+          {landing.kind !== "tz" && zones.length > 0 && <li className={`${chip} bg-sky-50 text-sky-800`}>Time zones named: {zones.join(", ")}</li>}
+        </ul>
+      </PageHeader>
+      <Container className="py-10">
         <JobList jobs={jobs} />
-      </div>
-      <p className="mt-6 text-sm text-stone-500">
-        {total > jobs.length ? `Showing the newest ${jobs.length} of ${total.toLocaleString("en-US")}. ` : ""}Want more filters? <Link href={`/jobs?${new URLSearchParams(Object.entries(landing.filter).filter(([k, v]) => v !== undefined && k !== "tzStrict").map(([k, v]) => [k, String(v)])).toString()}`} className="text-brand-700 hover:underline">Search these jobs by level, salary and date</Link>.
-      </p>
-      {landing.kind === "role" && <LinkGrid title="By country" links={roleCountry.filter((l) => l.count > 0)} />}
-      <Related exclude={landing.path} />
+        <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-center sm:flex-row sm:justify-between sm:text-left">
+          <p className="text-slate-600">
+            {total > jobs.length ? `Showing the newest ${jobs.length} of ${total.toLocaleString("en-US")}. ` : ""}Narrow these down by level, salary and date posted.
+          </p>
+          <Link href={`/jobs?${query}`} className="shrink-0 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700">
+            Filter these jobs
+          </Link>
+        </div>
+        {landing.kind === "role" && <LinkGrid title="By country" links={roleCountry.filter((l) => l.count > 0)} />}
+        <Related exclude={landing.path} />
+      </Container>
     </>
   );
 }

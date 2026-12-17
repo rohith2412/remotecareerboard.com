@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: "*",
         allow: "/",
         // /internal/ holds the firewall's bot trap (src/lib/firewall): only crawlers that ignore this line open it.
-        disallow: ["/admin", "/login", "/api/", "/internal/"],
+        disallow: ["/admin", "/login", "/signup", "/saved", "/api/", "/internal/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

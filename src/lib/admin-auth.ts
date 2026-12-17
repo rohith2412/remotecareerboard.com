@@ -1,14 +1,20 @@
-// Who may open the admin area (/admin and /api/admin).
+// Accounts and sign-in.
 //
-// Everyone signs in on /login, which sets a signed session cookie (AUTH_SECRET) naming an email in ADMIN_EMAILS.
-// With Google set up (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), that's the only way in: /api/auth/google sends
-// you to Google and /api/auth/callback/google checks who came back. Until then, /login asks for ADMIN_PASSWORD
-// and signs you in as the first email in ADMIN_EMAILS. Without AUTH_SECRET the admin area stays shut.
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+// Anyone can sign up and log in, with email and password or with Google. A signed session cookie (AUTH_SECRET)
+// names the account, its email and how it signed in.
+//
+// The admin area (/admin, /api/admin) is for the emails in ADMIN_EMAILS, and only when Google vouched for that
+// email ("Continue with Google"), so nobody can take the admin by signing up with someone else's address. Email
+// sign-up refuses the admin emails for the same reason. Until Google sign-in is set up on a server, an admin email
+// can log in with ADMIN_PASSWORD on the normal form instead.
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
-export const SESSION_COOKIE = "admin_session";
+export const SESSION_COOKIE = "session";
 export const STATE_COOKIE = "oauth_state";
-const SESSION_DAYS = 7;
+const SESSION_DAYS = 30;
+
+export type Via = "google" | "password" | "admin-password";
+export type Session = { uid: string; email: string; name: string; via: Via };
 
 export function isAdminPath(path: string) {
   return path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/admin/");
@@ -29,6 +35,11 @@ export function isAdminEmail(email: string) {
   return adminEmails().includes(email.trim().toLowerCase());
 }
 
+// The admin: an admin email that Google confirmed, or that used the admin password.
+export function isAdmin(s: Session | null): boolean {
+  return Boolean(s && isAdminEmail(s.email) && (s.via === "google" || s.via === "admin-password"));
+}
+
 const b64url = (buf: Buffer) => buf.toString("base64url");
 const sign = (data: string) => b64url(createHmac("sha256", process.env.AUTH_SECRET ?? "").update(data).digest());
 
@@ -38,40 +49,61 @@ function safeEqual(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-// "<payload>.<signature>", the payload holding the email and when the session ends.
-export function createSession(email: string, now = Date.now()) {
-  const payload = b64url(Buffer.from(JSON.stringify({ email: email.toLowerCase(), exp: now + SESSION_DAYS * 86_400_000 })));
+// "<payload>.<signature>", the payload holding the session and when it ends.
+export function createSession(s: Session, now = Date.now()) {
+  const payload = b64url(Buffer.from(JSON.stringify({ ...s, email: s.email.toLowerCase(), exp: now + SESSION_DAYS * 86_400_000 })));
   return { value: `${payload}.${sign(payload)}`, maxAge: SESSION_DAYS * 86_400 };
 }
 
-// The signed-in admin's email, or null. The email must still be on the list: removing it signs them out.
-export function readSession(value: string | undefined, now = Date.now()): string | null {
+export function readSession(value: string | undefined, now = Date.now()): Session | null {
   if (!value || !process.env.AUTH_SECRET) return null;
   const [payload, sig] = value.split(".");
   if (!payload || !sig || !safeEqual(sig, sign(payload))) return null;
   try {
-    const { email, exp } = JSON.parse(Buffer.from(payload, "base64url").toString()) as { email: string; exp: number };
-    return typeof email === "string" && exp > now && isAdminEmail(email) ? email : null;
+    const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session & { exp: number };
+    if (typeof s.email !== "string" || !(s.exp > now)) return null;
+    return { uid: String(s.uid ?? ""), email: s.email, name: String(s.name ?? ""), via: s.via };
   } catch {
     return null;
   }
+}
+
+export function cookieOptions(secure: boolean, maxAge: number) {
+  return { httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge };
 }
 
 export function newState() {
   return b64url(randomBytes(24));
 }
 
-// The password sign-in, offered only while Google isn't set up.
-export function passwordLoginEnabled() {
-  return !googleConfigured() && Boolean(process.env.ADMIN_PASSWORD && process.env.AUTH_SECRET && adminEmails().length);
+// ---- Passwords ----
+
+export function hashPassword(password: string) {
+  const salt = randomBytes(16);
+  return `scrypt$${b64url(salt)}$${b64url(scryptSync(password, salt, 32))}`;
 }
 
-export function passwordMatches(given: string) {
-  const password = process.env.ADMIN_PASSWORD;
-  return Boolean(password) && safeEqual(given, password!);
+export function checkPassword(password: string, stored: string) {
+  const [kind, salt, hash] = stored.split("$");
+  if (kind !== "scrypt" || !salt || !hash) return false;
+  return safeEqual(b64url(scryptSync(password, Buffer.from(salt, "base64url"), 32)), hash);
 }
 
-// A few wrong passwords from one address in a minute, and it waits (per server instance; the firewall also limits).
+// The admin password on the login form, only while Google isn't set up.
+export function adminPasswordLogin(email: string, password: string) {
+  const admin = process.env.ADMIN_PASSWORD;
+  return !googleConfigured() && Boolean(admin) && isAdminEmail(email) && safeEqual(password, admin!);
+}
+
+export const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 254;
+
+// Only same-site paths after sign-in ("/jobs/x"), never another site.
+export function safeNext(next: unknown, fallback = "/") {
+  const n = typeof next === "string" ? next : "";
+  return n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/\\") ? n : fallback;
+}
+
+// A few failed tries from one address in a minute, and it waits (per server instance; the firewall also limits).
 const attempts = new Map<string, { n: number; since: number }>();
 export function tooManyAttempts(ip: string, now = Date.now()) {
   const a = attempts.get(ip);
@@ -86,14 +118,14 @@ export function noteFailedAttempt(ip: string, now = Date.now()) {
 
 // Reads the email out of Google's ID token. The token came straight from Google's token endpoint over HTTPS, so
 // (as OpenID Connect allows) its signature needn't be checked again; its audience, issuer and expiry still are.
-export function emailFromIdToken(idToken: string, clientId: string, now = Date.now()): string | null {
+export function claimsFromIdToken(idToken: string, clientId: string, now = Date.now()): { email: string; sub: string; name: string } | null {
   try {
-    const claims = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString()) as { aud?: string; iss?: string; exp?: number; email?: string; email_verified?: boolean };
-    if (claims.aud !== clientId) return null;
-    if (claims.iss !== "https://accounts.google.com" && claims.iss !== "accounts.google.com") return null;
-    if (!claims.exp || claims.exp * 1000 < now) return null;
-    if (!claims.email || claims.email_verified !== true) return null;
-    return claims.email.toLowerCase();
+    const c = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString()) as { aud?: string; iss?: string; exp?: number; email?: string; email_verified?: boolean; sub?: string; name?: string };
+    if (c.aud !== clientId) return null;
+    if (c.iss !== "https://accounts.google.com" && c.iss !== "accounts.google.com") return null;
+    if (!c.exp || c.exp * 1000 < now) return null;
+    if (!c.email || c.email_verified !== true) return null;
+    return { email: c.email.toLowerCase(), sub: c.sub ?? "", name: c.name ?? "" };
   } catch {
     return null;
   }

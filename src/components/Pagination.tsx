@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// Older/newer page links that keep the current filters.
+// Newer/older page links that keep the current filters.
 export function Pagination({ page, total, pageSize, path, params }: { page: number; total: number; pageSize: number; path: string; params: Record<string, string> }) {
   const pages = Math.ceil(total / pageSize);
   if (pages <= 1) return null;
@@ -11,13 +11,14 @@ export function Pagination({ page, total, pageSize, path, params }: { page: numb
     const qs = sp.toString();
     return qs ? `${path}?${qs}` : path;
   };
+  const btn = "rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:text-brand-700";
   return (
-    <nav className="mt-6 flex items-center justify-between text-sm" aria-label="Pages">
-      {page > 1 ? <Link href={href(page - 1)} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 hover:border-brand-600">← Newer</Link> : <span />}
-      <span className="text-stone-500">
+    <nav className="mt-8 flex items-center justify-between" aria-label="Pages">
+      {page > 1 ? <Link href={href(page - 1)} className={btn}>← Previous</Link> : <span />}
+      <span className="text-sm text-slate-500">
         Page {page} of {pages}
       </span>
-      {page < pages ? <Link href={href(page + 1)} className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 hover:border-brand-600">Older →</Link> : <span />}
+      {page < pages ? <Link href={href(page + 1)} className={btn}>Next →</Link> : <span />}
     </nav>
   );
 }
