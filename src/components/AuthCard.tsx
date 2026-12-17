@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { LogoMark } from "./ui";
 
 export function GoogleMark() {
   return (
@@ -24,36 +22,39 @@ export const AUTH_ERRORS: Record<string, string> = {
   state: "The sign-in took too long. Please try again.",
 };
 
-export const input = "mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100";
+export const label = "block text-[13px] font-medium text-slate-700";
 
-export const submit = "w-full rounded-lg bg-brand-600 px-4 py-2.5 text-[15px] font-semibold text-white transition hover:bg-brand-700";
+export const input = "mt-1.5 h-10 w-full rounded-lg border border-slate-300/80 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-[3px] focus:ring-brand-100";
 
-// Minimal sign-in layout: one small centered form on white.
+export const submit = "mt-2 h-10 w-full rounded-lg bg-brand-600 text-sm font-semibold text-white transition hover:bg-brand-700";
+
+// Sign-in layout: a compact centered card on a light grey page.
 export function AuthCard({ title, sub, error, google, next, children, footer }: { title: string; sub: string; error?: string; google: boolean; next: string; children: React.ReactNode; footer: React.ReactNode }) {
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] justify-center bg-white px-6 py-16 sm:py-24">
-      <div className="w-full max-w-[360px]">
-        <Link href="/jobs" aria-label="Remote Career Board home" className="inline-block">
-          <LogoMark className="h-10 w-10" />
-        </Link>
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        <p className="mt-1 text-[15px] text-slate-500">{sub}</p>
-        {error && <p className="mt-6 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{AUTH_ERRORS[error] ?? "Something went wrong. Please try again."}</p>}
-        {google && (
-          <>
-            <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className="mt-8 flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 px-4 py-2.5 text-[15px] font-medium text-slate-800 transition hover:bg-slate-50">
-              <GoogleMark />
-              Continue with Google
-            </a>
-            <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
-              <span className="h-px flex-1 bg-slate-100" />
-              or
-              <span className="h-px flex-1 bg-slate-100" />
-            </div>
-          </>
-        )}
-        <div className={google ? "" : "mt-8"}>{children}</div>
-        <p className="mt-8 text-sm text-slate-500">{footer}</p>
+    <div className="flex min-h-[calc(100vh-4rem)] justify-center bg-slate-50 px-4 pb-16 pt-10 sm:pt-16">
+      <div className="w-full max-w-[400px]">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.18)] sm:p-8">
+          <div className="text-center">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h1>
+            <p className="mt-1 text-sm text-slate-500">{sub}</p>
+          </div>
+          {error && <p className="mt-5 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-red-700">{AUTH_ERRORS[error] ?? "Something went wrong. Please try again."}</p>}
+          {google && (
+            <>
+              <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className="mt-6 flex h-10 w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300/80 text-sm font-medium text-slate-800 transition hover:bg-slate-50">
+                <GoogleMark />
+                Continue with Google
+              </a>
+              <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+                <span className="h-px flex-1 bg-slate-200" />
+                or
+                <span className="h-px flex-1 bg-slate-200" />
+              </div>
+            </>
+          )}
+          <div className={google ? "" : "mt-6"}>{children}</div>
+        </div>
+        <p className="mt-5 text-center text-sm text-slate-500">{footer}</p>
       </div>
     </div>
   );

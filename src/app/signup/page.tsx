@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthCard, input, submit } from "@/components/AuthCard";
+import { AuthCard, input, label, submit } from "@/components/AuthCard";
 import { googleConfigured, readSession, safeNext, SESSION_COOKIE } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Create your account", robots: { index: false, follow: false } };
@@ -29,22 +29,21 @@ export default async function SignupPage({ searchParams }: Props) {
         </>
       }
     >
-      <form action="/api/auth/signup" method="post" className="space-y-4">
+      <form action="/api/auth/signup" method="post" className="space-y-3.5">
         <input type="hidden" name="next" value={next} />
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={label}>
           Name
           <input name="name" autoComplete="name" defaultValue={name ?? ""} placeholder="Your name" className={input} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={label}>
           Email
           <input type="email" name="email" required autoComplete="email" defaultValue={email ?? ""} placeholder="you@example.com" className={input} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={label}>
           Password
           <input type="password" name="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" className={input} />
         </label>
         <button className={submit}>Create account</button>
-        <p className="text-xs text-slate-400">We never sell your email.</p>
       </form>
     </AuthCard>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { AuthCard, input, submit } from "@/components/AuthCard";
+import { AuthCard, input, label, submit } from "@/components/AuthCard";
 import { googleConfigured, isAdmin, readSession, safeNext, SESSION_COOKIE } from "@/lib/admin-auth";
 
 export const metadata: Metadata = { title: "Log in", robots: { index: false, follow: false } };
@@ -30,13 +30,13 @@ export default async function LoginPage({ searchParams }: Props) {
         </>
       }
     >
-      <form action="/api/auth/login" method="post" className="space-y-4">
+      <form action="/api/auth/login" method="post" className="space-y-3.5">
         <input type="hidden" name="next" value={next} />
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={label}>
           Email
           <input type="email" name="email" required autoComplete="email" defaultValue={email ?? ""} placeholder="you@example.com" className={input} />
         </label>
-        <label className="block text-sm font-medium text-slate-700">
+        <label className={label}>
           Password
           <input type="password" name="password" required autoComplete="current-password" placeholder="••••••••" className={input} />
         </label>
