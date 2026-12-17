@@ -33,7 +33,7 @@ export function AuthCard({ title, sub, error, google, next, children, footer }: 
     <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <BrandAurora height={0.4} />
-        <Link href="/" className="relative">
+        <Link href="/jobs" className="relative">
           <Logo dark />
         </Link>
         <div className="relative">

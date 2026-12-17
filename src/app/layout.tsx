@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
           <Container className="flex h-16 items-center justify-between gap-6">
-            <Link href="/" aria-label={`${SITE_NAME} home`}>
+            <Link href="/jobs" aria-label={`${SITE_NAME} home`}>
               <Logo />
             </Link>
             <nav className="hidden items-center gap-1 md:flex">

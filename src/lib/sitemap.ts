@@ -34,8 +34,7 @@ export async function pageEntries(): Promise<Entry[]> {
   const counts = await Promise.all(landings.map((l) => countJobs(l.filter)));
   const companies = await listCompanies(50_000);
   return [
-    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "hourly", priority: 1 },
-    { url: `${SITE_URL}/jobs`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${SITE_URL}/jobs`, lastModified: now, changeFrequency: "hourly", priority: 1 },
     { url: `${SITE_URL}/companies`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.2 },
     ...landings.filter((_, i) => counts[i] >= MIN_INDEXABLE_JOBS).map((l) => ({ url: `${SITE_URL}${l.path}`, lastModified: now, changeFrequency: "daily", priority: l.kind === "role-country" ? 0.6 : 0.8 })),
