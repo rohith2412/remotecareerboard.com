@@ -5,7 +5,7 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { Description } from "@/components/Description";
 import { JobList } from "@/components/JobCard";
 import { SaveButton } from "@/components/SaveButton";
-import { BriefcaseIcon, CashIcon, ClockIcon, GlobeIcon, PinIcon, TrendIcon, UsersIcon } from "@/components/icons";
+import { BadgeIcon, ClockIcon, DollarIcon, LaptopIcon, LevelIcon, PinIcon, SunsetIcon, TeamIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { getJob, relatedJobs } from "@/lib/data";
 import { jobPostingJsonLd, jobSeoDescription, jobSeoTitle, jsonLdString, levelLabel, postedAgo, regionNames, salaryLabel, timeZoneLabel } from "@/lib/job-seo";
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 function Fact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600" aria-hidden>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm" aria-hidden>
         {icon}
       </span>
       <div>
@@ -109,12 +109,12 @@ export default async function JobPage({ params }: Props) {
           <div className="rounded-2xl border border-slate-200 bg-white p-6">
             <h2 className="mb-5 font-bold text-slate-900">Job details</h2>
             <dl className="space-y-4">
-              <Fact icon={<GlobeIcon />} label="Work from">{where}</Fact>
-              <Fact icon={<ClockIcon />} label="Time zone">{zones || "Any US or Canada time zone"}</Fact>
-              {pay && <Fact icon={<CashIcon />} label="Salary">{pay}{job.salaryCurrency === "CAD" ? " (CAD)" : ""}</Fact>}
-              <Fact icon={<TrendIcon />} label="Experience">{levelLabel(job.level)}</Fact>
-              {job.employmentType && <Fact icon={<BriefcaseIcon />} label="Type">{job.employmentType}</Fact>}
-              {job.department && <Fact icon={<UsersIcon />} label="Team">{job.department}</Fact>}
+              <Fact icon={<LaptopIcon />} label="Work from">{where}</Fact>
+              <Fact icon={<SunsetIcon />} label="Time zone">{zones || "Any US or Canada time zone"}</Fact>
+              {pay && <Fact icon={<DollarIcon />} label="Salary">{pay}{job.salaryCurrency === "CAD" ? " (CAD)" : ""}</Fact>}
+              <Fact icon={<LevelIcon />} label="Experience">{levelLabel(job.level)}</Fact>
+              {job.employmentType && <Fact icon={<BadgeIcon />} label="Type">{job.employmentType}</Fact>}
+              {job.department && <Fact icon={<TeamIcon />} label="Team">{job.department}</Fact>}
             </dl>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-6">

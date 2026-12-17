@@ -93,3 +93,47 @@ export const FlagCA = ({ className = "h-3.5 w-5" }: P) => (
     />
   </svg>
 );
+
+// Job details icons.
+export const LaptopIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <rect x="4" y="5" width="16" height="11" rx="1.5" />
+    <path d="M2 19h20" />
+  </svg>
+);
+
+export const SunsetIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M7 17a5 5 0 0 1 10 0M3 17h2M19 17h2M2 21h20M12 5v3M5.6 10.6 7 12M18.4 10.6 17 12" />
+  </svg>
+);
+
+export const DollarIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.7.8-2.7 2s1 1.7 2.7 2.1c1.8.4 2.9 1 2.9 2.3s-1.2 2.2-2.9 2.2c-1.4 0-2.5-.6-3-1.6M12 6v1.7M12 16.3V18" />
+  </svg>
+);
+
+export const LevelIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M5 20v-4M10 20v-8M15 20V8M20 20V4" />
+  </svg>
+);
+
+export const BadgeIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="11" r="2" />
+    <path d="M6 16a3 3 0 0 1 6 0M15 10h3M15 14h3" />
+  </svg>
+);
+
+export const TeamIcon = ({ className = "h-4 w-4" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="8" r="3" />
+    <circle cx="5" cy="10" r="2" />
+    <circle cx="19" cy="10" r="2" />
+    <path d="M7 20a5 5 0 0 1 10 0M1.5 18a3.5 3.5 0 0 1 4.5-3.3M22.5 18a3.5 3.5 0 0 0-4.5-3.3" />
+  </svg>
+);
