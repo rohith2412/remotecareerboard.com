@@ -5,15 +5,22 @@ export function Container({ className = "", wide = false, children }: { classNam
   return <div className={`mx-auto w-full ${wide ? "max-w-[1320px]" : "max-w-6xl"} px-4 sm:px-6 ${className}`}>{children}</div>;
 }
 
+// The site's mark: a blue bag with a paper plane. Same drawing as src/app/icon.svg (the browser tab icon).
+export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
+  return (
+    <svg viewBox="72 74 1110 1110" className={className} aria-hidden>
+      <rect x="73" y="75" width="1107" height="1105" rx="105" fill="#0444EC" />
+      <rect x="412" y="186" width="430" height="130" rx="55" fill="#fff" />
+      <path fill="#fff" d="M176 713 1062 410 574 993 461 910 884 535 432 832 340 1046 396 818Z" />
+      <path fill="#03389C" d="M432 832 884 535 461 910 490 931 340 1046Z" />
+    </svg>
+  );
+}
+
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <span className="flex items-center gap-2 min-[360px]:gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9 bg-gradient-to-br from-brand-400 to-brand-700 shadow-sm">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <rect x="3" y="7" width="18" height="13" rx="2.5" />
-          <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" />
-        </svg>
-      </span>
+      <LogoMark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
       <span className={`whitespace-nowrap text-[13px] font-bold tracking-tight min-[360px]:text-[15px] sm:text-lg ${dark ? "text-white" : "text-slate-900"}`}>
         remotecareerboard.com
       </span>
