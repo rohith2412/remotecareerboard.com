@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={inter.variable}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
-          <Container className="flex h-16 items-center justify-between gap-6">
+          <Container wide className="flex h-16 items-center justify-between gap-6">
             <Link href="/jobs" aria-label={`${SITE_NAME} home`}>
               <Logo />
             </Link>
@@ -74,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1">{children}</main>
 
         <footer className="mt-20 bg-slate-950 text-slate-400">
-          <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+          <Container wide className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-1">
               <Logo dark />
               <p className="mt-4 text-sm leading-relaxed">
@@ -118,7 +118,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </Container>
           <div className="border-t border-white/10">
-            <Container className="flex flex-col gap-2 py-6 text-xs sm:flex-row sm:justify-between">
+            <Container wide className="flex flex-col gap-2 py-6 text-xs sm:flex-row sm:justify-between">
               <p>© {new Date().getFullYear()} {SITE_NAME}. You apply on each company&apos;s own site.</p>
               <p>Made for remote workers in the US and Canada.</p>
             </Container>

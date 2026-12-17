@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-export function Container({ className = "", children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`mx-auto w-full max-w-6xl px-4 sm:px-6 ${className}`}>{children}</div>;
+// `wide` matches the job search page, for the header and footer that sit around every page.
+export function Container({ className = "", wide = false, children }: { className?: string; wide?: boolean; children: React.ReactNode }) {
+  return <div className={`mx-auto w-full ${wide ? "max-w-[1320px]" : "max-w-6xl"} px-4 sm:px-6 ${className}`}>{children}</div>;
 }
 
 export function Logo({ dark = false }: { dark?: boolean }) {

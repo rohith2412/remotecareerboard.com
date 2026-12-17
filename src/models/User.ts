@@ -7,6 +7,8 @@ export interface IUser {
   // "scrypt$<salt>$<hash>" for password accounts; empty for Google-only accounts.
   passwordHash: string;
   googleId: string;
+  // Google profile photo address, refreshed on each Google sign-in.
+  picture: string;
   savedJobs: string[];
   createdAt: Date;
   lastLoginAt: Date;
@@ -17,6 +19,7 @@ const UserSchema = new Schema<IUser>({
   name: { type: String, default: "" },
   passwordHash: { type: String, default: "" },
   googleId: { type: String, default: "" },
+  picture: { type: String, default: "" },
   savedJobs: { type: [String], default: [] },
   createdAt: { type: Date, default: Date.now },
   lastLoginAt: { type: Date, default: Date.now },

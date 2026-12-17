@@ -25,7 +25,7 @@ export function parseFilters(sp: Params): { filters: Filters; page: number; para
     params.salary = String(salary);
   }
   const posted = Number(one(sp.posted));
-  if ([1, 7, 30].includes(posted)) {
+  if ([1, 7, 14, 30].includes(posted)) {
     f.posted = posted;
     params.posted = String(posted);
   }

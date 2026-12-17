@@ -14,7 +14,8 @@ export const STATE_COOKIE = "oauth_state";
 const SESSION_DAYS = 30;
 
 export type Via = "google" | "password" | "admin-password";
-export type Session = { uid: string; email: string; name: string; via: Via };
+// `picture` is the Google profile photo, when the account signed in with Google and has one.
+export type Session = { uid: string; email: string; name: string; via: Via; picture?: string };
 
 export function isAdminPath(path: string) {
   return path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/admin/");
@@ -63,7 +64,7 @@ export function readSession(value: string | undefined, now = Date.now()): Sessio
   try {
     const s = JSON.parse(Buffer.from(payload, "base64url").toString()) as Session & { exp: number };
     if (typeof s.email !== "string" || !(s.exp > now)) return null;
-    return { uid: String(s.uid ?? ""), email: s.email, name: String(s.name ?? ""), via: s.via };
+    return { uid: String(s.uid ?? ""), email: s.email, name: String(s.name ?? ""), via: s.via, ...(safePicture(s.picture) ? { picture: s.picture } : {}) };
   } catch {
     return null;
   }
@@ -119,14 +120,25 @@ export function noteFailedAttempt(ip: string, now = Date.now()) {
 
 // Reads the email out of Google's ID token. The token came straight from Google's token endpoint over HTTPS, so
 // (as OpenID Connect allows) its signature needn't be checked again; its audience, issuer and expiry still are.
-export function claimsFromIdToken(idToken: string, clientId: string, now = Date.now()): { email: string; sub: string; name: string } | null {
+// Google profile photos only (served from googleusercontent.com over https), so nothing else ends up in an <img>.
+export function safePicture(url: unknown): url is string {
+  if (typeof url !== "string" || url.length > 500) return false;
   try {
-    const c = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString()) as { aud?: string; iss?: string; exp?: number; email?: string; email_verified?: boolean; sub?: string; name?: string };
+    const u = new URL(url);
+    return u.protocol === "https:" && (u.hostname === "googleusercontent.com" || u.hostname.endsWith(".googleusercontent.com"));
+  } catch {
+    return false;
+  }
+}
+
+export function claimsFromIdToken(idToken: string, clientId: string, now = Date.now()): { email: string; sub: string; name: string; picture?: string } | null {
+  try {
+    const c = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString()) as { aud?: string; iss?: string; exp?: number; email?: string; email_verified?: boolean; sub?: string; name?: string; picture?: string };
     if (c.aud !== clientId) return null;
     if (c.iss !== "https://accounts.google.com" && c.iss !== "accounts.google.com") return null;
     if (!c.exp || c.exp * 1000 < now) return null;
     if (!c.email || c.email_verified !== true) return null;
-    return { email: c.email.toLowerCase(), sub: c.sub ?? "", name: c.name ?? "" };
+    return { email: c.email.toLowerCase(), sub: c.sub ?? "", name: c.name ?? "", ...(safePicture(c.picture) ? { picture: c.picture } : {}) };
   } catch {
     return null;
   }

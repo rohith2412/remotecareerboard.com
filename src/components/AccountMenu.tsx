@@ -3,7 +3,24 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Me = { name: string; email: string; admin: boolean } | null;
+type Me = { name: string; email: string; admin: boolean; picture: string | null } | null;
+
+// The Google profile photo when there is one (and it loads), otherwise the first letter on brand green.
+function Avatar({ me, size }: { me: NonNullable<Me>; size: number }) {
+  const [broken, setBroken] = useState(false);
+  const initial = (me.name || me.email)[0]?.toUpperCase() ?? "?";
+  if (me.picture && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a tiny remote avatar; not worth the image optimizer
+      <img src={me.picture} alt="" width={size} height={size} referrerPolicy="no-referrer" onError={() => setBroken(true)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+    );
+  }
+  return (
+    <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+      {initial}
+    </span>
+  );
+}
 
 // Log in / Sign up, or the signed-in account's menu. Asked from the browser so every page can stay cached.
 export function AccountMenu() {
@@ -29,19 +46,19 @@ export function AccountMenu() {
       </div>
     );
   }
-  const initial = (me.name || me.email)[0]?.toUpperCase() ?? "?";
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-full border border-slate-200 py-1 pl-1 pr-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50" aria-expanded={open} aria-haspopup="menu">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 font-bold text-white">{initial}</span>
-        <span className="hidden max-w-32 truncate sm:inline">{me.name || me.email.split("@")[0]}</span>
-        <span className="text-slate-400">▾</span>
+      <button onClick={() => setOpen((o) => !o)} className="flex rounded-full ring-2 ring-white ring-offset-2 ring-offset-slate-200 transition hover:ring-offset-brand-400" aria-expanded={open} aria-haspopup="menu" aria-label="Your account">
+        <Avatar me={me} size={38} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
-          <div className="border-b border-slate-100 px-3 pb-2 pt-1">
-            <div className="truncate text-sm font-semibold text-slate-900">{me.name || "Your account"}</div>
-            <div className="truncate text-xs text-slate-500">{me.email}</div>
+        <div role="menu" className="absolute right-0 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+          <div className="flex items-center gap-3 border-b border-slate-100 px-3 pb-3 pt-1">
+            <Avatar me={me} size={36} />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold text-slate-900">{me.name || "Your account"}</div>
+              <div className="truncate text-xs text-slate-500">{me.email}</div>
+            </div>
           </div>
           <Link href="/saved" className="mt-1 block rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100" role="menuitem">
             ★ Saved jobs

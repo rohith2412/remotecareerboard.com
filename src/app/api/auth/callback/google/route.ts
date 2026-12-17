@@ -36,10 +36,10 @@ export async function GET(req: NextRequest) {
   await connectDB();
   const user = await User.findOneAndUpdate(
     { email: claims.email },
-    { $set: { googleId: claims.sub, lastLoginAt: new Date() }, $setOnInsert: { email: claims.email, name: claims.name } },
+    { $set: { googleId: claims.sub, picture: claims.picture ?? "", lastLoginAt: new Date() }, $setOnInsert: { email: claims.email, name: claims.name } },
     { upsert: true, new: true },
   );
-  const res = signedIn(req, { uid: String(user!._id), email: claims.email, name: user!.name || claims.name, via: "google" }, safeNext(nextRaw));
+  const res = signedIn(req, { uid: String(user!._id), email: claims.email, name: user!.name || claims.name, via: "google", ...(claims.picture ? { picture: claims.picture } : {}) }, safeNext(nextRaw));
   res.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
   return res;
 }

@@ -28,6 +28,8 @@ describe("accounts and sign-in", () => {
     const now = Date.now();
     const { value } = createSession(owner("password"), now);
     expect(readSession(value, now)).toMatchObject({ uid: "u1", email: "owner@example.com", via: "password" });
+    const withPhoto = createSession({ ...owner("google"), picture: "https://lh3.googleusercontent.com/a/p" }, now).value;
+    expect(readSession(withPhoto, now)?.picture).toBe("https://lh3.googleusercontent.com/a/p");
     expect(readSession(value, now + 31 * 86_400_000)).toBeNull();
     expect(readSession(value.replace(/.$/, (c) => (c === "A" ? "B" : "A")), now)).toBeNull();
     process.env.AUTH_SECRET = "another-secret";
@@ -73,6 +75,10 @@ describe("accounts and sign-in", () => {
     expect(claimsFromIdToken(token({ ...ok, email_verified: false }), "client")).toBeNull();
     expect(claimsFromIdToken(token({ ...ok, exp: Date.now() / 1000 - 10 }), "client")).toBeNull();
     expect(claimsFromIdToken("garbage", "client")).toBeNull();
+    // The profile photo comes along only from Google's own image host.
+    expect(claimsFromIdToken(token({ ...ok, picture: "https://lh3.googleusercontent.com/a/abc=s96-c" }), "client")?.picture).toBe("https://lh3.googleusercontent.com/a/abc=s96-c");
+    expect(claimsFromIdToken(token({ ...ok, picture: "https://evil.example/x.png" }), "client")?.picture).toBeUndefined();
+    expect(claimsFromIdToken(token({ ...ok, picture: "javascript:alert(1)" }), "client")?.picture).toBeUndefined();
   });
 
   it("only sends people on to this site after sign-in", () => {
