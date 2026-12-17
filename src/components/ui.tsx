@@ -6,14 +6,15 @@ export function Container({ className = "", children }: { className?: string; ch
 
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 shadow-sm">
+    <span className="flex items-center gap-2 min-[360px]:gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9 bg-gradient-to-br from-brand-400 to-brand-700 shadow-sm">
         <svg viewBox="0 0 24 24" className="h-5 w-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M12 2 L19 21 L12 17 L5 21 Z" />
+          <rect x="3" y="7" width="18" height="13" rx="2.5" />
+          <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" />
         </svg>
       </span>
-      <span className={`text-lg font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>
-        Remote<span className="text-brand-600">North</span>
+      <span className={`whitespace-nowrap text-sm font-bold tracking-tight min-[360px]:text-[15px] sm:text-lg ${dark ? "text-white" : "text-slate-900"}`}>
+        Remote Career <span className="text-brand-600">Board</span>
       </span>
     </span>
   );

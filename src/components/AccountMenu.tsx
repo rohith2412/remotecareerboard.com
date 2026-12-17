@@ -16,14 +16,14 @@ export function AccountMenu() {
       .catch(() => setMe(null));
   }, []);
 
-  if (me === undefined) return <span className="h-10 w-36" aria-hidden />;
+  if (me === undefined) return <span className="h-10 w-16 sm:w-36" aria-hidden />;
   if (!me) {
     return (
       <div className="flex items-center gap-2">
-        <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
+        <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 min-[360px]:px-3 transition hover:bg-slate-100">
           Log in
         </Link>
-        <Link href="/signup" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700">
+        <Link href="/signup" className="hidden whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 sm:inline-block">
           Sign up
         </Link>
       </div>
