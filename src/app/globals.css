@@ -45,3 +45,55 @@ body {
 .prose-job li::marker {
   color: #10b981;
 }
+
+/* The job tile's Apply button: a blue panel that slides up to a green one on hover.
+   Adapted from "angry-dragonfly-60" by Sergestra (Sergio Estrada) on uiverse.io, MIT License,
+   Copyright 2026 Sergestra. https://uiverse.io/Sergestra/angry-dragonfly-60 */
+.apply-btn {
+  display: flex;
+  flex-direction: column;
+  width: 112px;
+  height: 38px;
+  border-radius: 0.5em;
+  box-shadow: 0 0.5em 0.9em 0 rgba(30, 143, 255, 0.35);
+  overflow: hidden;
+}
+.apply-btn > span {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 0.9em;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  transform: translateY(0);
+}
+.apply-btn,
+.apply-btn > span {
+  transition: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.apply-btn > span:nth-child(1) {
+  background-color: #1e90ff;
+}
+.apply-btn > span:nth-child(2) {
+  background-color: #21dc62;
+}
+.apply-btn:hover,
+.apply-btn:focus-visible {
+  box-shadow: 0 0.5em 0.9em 0 rgba(33, 220, 98, 0.35);
+}
+.apply-btn:hover > span,
+.apply-btn:focus-visible > span {
+  transform: translateY(-38px);
+}
+.apply-btn:active {
+  transform: scale(0.95);
+}
+@media (prefers-reduced-motion: reduce) {
+  .apply-btn,
+  .apply-btn > span {
+    transition: none;
+  }
+}
