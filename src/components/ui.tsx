@@ -14,8 +14,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
         </svg>
       </span>
       <span className={`whitespace-nowrap text-[13px] font-bold tracking-tight min-[360px]:text-[15px] sm:text-lg ${dark ? "text-white" : "text-slate-900"}`}>
-        remotecareer<span className="text-brand-600">board</span>
-        <span className="font-semibold text-slate-400">.com</span>
+        remotecareerboard.com
       </span>
     </span>
   );
