@@ -37,11 +37,11 @@ export function AccountMenu() {
   if (!me) {
     return (
       <div className="flex items-center gap-2">
-        <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 min-[360px]:px-3 transition hover:bg-slate-100">
+        <Link href="/login" className="whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold text-slate-700 min-[360px]:px-3 transition hover:bg-slate-100">
           Log in
         </Link>
-        <Link href="/signup" className="hidden whitespace-nowrap rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 sm:inline-block">
-          Sign up
+        <Link href="/signup" className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-brand-500 to-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.6)] transition hover:brightness-110 sm:inline-flex">
+          Sign up free <span aria-hidden>→</span>
         </Link>
       </div>
     );
