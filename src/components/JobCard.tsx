@@ -93,8 +93,8 @@ export function JobTile({ job }: { job: Job }) {
           <time dateTime={job.postedAt} className="text-[13px] text-slate-400">
             {postedAgo(job.postedAt)}
           </time>
-          <span aria-hidden className="rounded-lg border border-slate-900 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-slate-900 shadow-[3px_3px_0_0_#0f172a] transition group-hover:translate-x-px group-hover:translate-y-px group-hover:bg-brand-50 group-hover:shadow-[2px_2px_0_0_#0f172a]">
-            View &amp; apply →
+          <span aria-hidden className="rounded-lg border border-slate-900 bg-white px-4 py-1.5 text-[13px] font-semibold text-slate-900 shadow-[3px_3px_0_0_#0f172a]">
+            Apply →
           </span>
         </div>
       </div>
