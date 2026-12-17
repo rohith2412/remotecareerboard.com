@@ -1,5 +1,5 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { googleConfigured, isAdminPath, passwordAuthorized, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
+import { isAdminPath, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/blocked-ips";
 import { firewallMode, inspect, worthLogging } from "@/lib/firewall";
 import { currentRules, refreshRules } from "@/lib/firewall/admin-rules";
@@ -26,14 +26,10 @@ const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 
 function adminGate(request: NextRequest): NextResponse | null {
   const path = request.nextUrl.pathname;
-  if (!isAdminPath(path) || path === "/admin/signin") return null;
-  if (googleConfigured()) {
-    if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return null;
-    if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401, headers: NO_STORE });
-    return NextResponse.redirect(new URL("/admin/signin", request.url));
-  }
-  if (passwordAuthorized(request.headers.get("authorization"))) return null;
-  return new NextResponse("Sign in required", { status: 401, headers: { ...NO_STORE, "WWW-Authenticate": 'Basic realm="admin", charset="UTF-8"' } });
+  if (!isAdminPath(path)) return null;
+  if (readSession(request.cookies.get(SESSION_COOKIE)?.value)) return null;
+  if (path.startsWith("/api/")) return NextResponse.json({ error: "Sign in required" }, { status: 401, headers: NO_STORE });
+  return NextResponse.redirect(new URL("/login", request.url));
 }
 
 // Runs before every page and API route: the firewall (src/lib/firewall) refuses scrapers before any work is

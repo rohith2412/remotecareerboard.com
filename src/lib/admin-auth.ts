@@ -1,9 +1,9 @@
 // Who may open the admin area (/admin and /api/admin).
 //
-// With Google set up (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and AUTH_SECRET), only Google accounts listed in
-// ADMIN_EMAILS get in: /admin/signin sends them to Google, /api/auth/callback/google checks who came back and sets a
-// signed session cookie. Without Google set up (a fresh local copy), the browser's own password box asks for
-// ADMIN_PASSWORD instead. With neither, the admin area stays shut.
+// Everyone signs in on /login, which sets a signed session cookie (AUTH_SECRET) naming an email in ADMIN_EMAILS.
+// With Google set up (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET), that's the only way in: /api/auth/google sends
+// you to Google and /api/auth/callback/google checks who came back. Until then, /login asks for ADMIN_PASSWORD
+// and signs you in as the first email in ADMIN_EMAILS. Without AUTH_SECRET the admin area stays shut.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const SESSION_COOKIE = "admin_session";
@@ -61,17 +61,27 @@ export function newState() {
   return b64url(randomBytes(24));
 }
 
-// The fallback when Google isn't set up: HTTP Basic auth with ADMIN_PASSWORD (any user name).
-export function passwordAuthorized(header: string | null): boolean {
+// The password sign-in, offered only while Google isn't set up.
+export function passwordLoginEnabled() {
+  return !googleConfigured() && Boolean(process.env.ADMIN_PASSWORD && process.env.AUTH_SECRET && adminEmails().length);
+}
+
+export function passwordMatches(given: string) {
   const password = process.env.ADMIN_PASSWORD;
-  if (!password || !header?.startsWith("Basic ")) return false;
-  let given = "";
-  try {
-    given = atob(header.slice(6)).split(":").slice(1).join(":");
-  } catch {
-    return false;
-  }
-  return safeEqual(given, password);
+  return Boolean(password) && safeEqual(given, password!);
+}
+
+// A few wrong passwords from one address in a minute, and it waits (per server instance; the firewall also limits).
+const attempts = new Map<string, { n: number; since: number }>();
+export function tooManyAttempts(ip: string, now = Date.now()) {
+  const a = attempts.get(ip);
+  return Boolean(a && now - a.since < 60_000 && a.n >= 5);
+}
+export function noteFailedAttempt(ip: string, now = Date.now()) {
+  const a = attempts.get(ip);
+  if (!a || now - a.since >= 60_000) attempts.set(ip, { n: 1, since: now });
+  else a.n++;
+  if (attempts.size > 10_000) attempts.clear();
 }
 
 // Reads the email out of Google's ID token. The token came straight from Google's token endpoint over HTTPS, so

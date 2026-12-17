@@ -5,7 +5,7 @@ import { createSession, emailFromIdToken, googleConfigured, isAdminEmail, SESSIO
 // signed session cookie for the admin area.
 export async function GET(req: NextRequest) {
   const fail = (error: string) => {
-    const res = NextResponse.redirect(new URL(`/admin/signin?error=${error}`, req.url));
+    const res = NextResponse.redirect(new URL(`/login?error=${error}`, req.url));
     res.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
     return res;
   };

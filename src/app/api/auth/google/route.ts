@@ -3,7 +3,7 @@ import { googleConfigured, newState, STATE_COOKIE } from "@/lib/admin-auth";
 
 // "Sign in with Google": off to Google's account chooser, with a one-time state to check on the way back.
 export async function GET(req: NextRequest) {
-  if (!googleConfigured()) return NextResponse.redirect(new URL("/admin/signin?error=setup", req.url));
+  if (!googleConfigured()) return NextResponse.redirect(new URL("/login?error=setup", req.url));
   const state = newState();
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.search = new URLSearchParams({

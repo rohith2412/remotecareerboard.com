@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createSession, emailFromIdToken, isAdminPath, passwordAuthorized, readSession } from "./admin-auth";
+import { createSession, emailFromIdToken, isAdminPath, noteFailedAttempt, passwordLoginEnabled, passwordMatches, readSession, tooManyAttempts } from "./admin-auth";
 
 const token = (claims: Record<string, unknown>) => `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const env = { ...process.env };
@@ -16,7 +16,7 @@ describe("admin sign-in", () => {
 
   it("guards /admin and /api/admin only", () => {
     expect(isAdminPath("/admin")).toBe(true);
-    expect(isAdminPath("/admin/signin")).toBe(true);
+    expect(isAdminPath("/login")).toBe(false);
     expect(isAdminPath("/api/admin/run")).toBe(true);
     expect(isAdminPath("/administrators")).toBe(false);
     expect(isAdminPath("/jobs")).toBe(false);
@@ -45,9 +45,17 @@ describe("admin sign-in", () => {
     expect(emailFromIdToken("garbage", "client")).toBeNull();
   });
 
-  it("falls back to the admin password", () => {
-    expect(passwordAuthorized(`Basic ${btoa("any:pw")}`)).toBe(true);
-    expect(passwordAuthorized(`Basic ${btoa("any:nope")}`)).toBe(false);
-    expect(passwordAuthorized(null)).toBe(false);
+  it("offers the password only until Google is set up, and slows down guessing", () => {
+    expect(passwordLoginEnabled()).toBe(true);
+    expect(passwordMatches("pw")).toBe(true);
+    expect(passwordMatches("nope")).toBe(false);
+    process.env.GOOGLE_CLIENT_ID = "id";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    expect(passwordLoginEnabled()).toBe(false);
+    const now = Date.now();
+    for (let i = 0; i < 5; i++) noteFailedAttempt("1.2.3.4", now);
+    expect(tooManyAttempts("1.2.3.4", now)).toBe(true);
+    expect(tooManyAttempts("1.2.3.4", now + 61_000)).toBe(false);
+    expect(tooManyAttempts("5.6.7.8", now)).toBe(false);
   });
 });
