@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { CompanyLogo } from "@/components/CompanyLogo";
+import { BrandAurora, HiringLoop, NowHiring, Stat } from "@/components/Fancy";
 import { JobList } from "@/components/JobCard";
+import ShinyText from "@/components/reactbits/ShinyText";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import { Container, SearchIcon, SectionHeading } from "@/components/ui";
 import { facetCounts, listCompanies, searchJobs } from "@/lib/data";
 import { TZ_PAGES } from "@/lib/landings";
@@ -17,25 +19,23 @@ export default async function Home() {
     .filter((r) => r.count >= MIN_INDEXABLE_JOBS)
     .sort((a, b) => b.count - a.count)
     .slice(0, 12);
-  const withLogos = companies.filter((c) => c.logo).slice(0, 12);
+  // The busiest companies, those with logos first, for the sliding strip.
+  const hiring = [...companies].sort((a, b) => Number(Boolean(b.logo)) - Number(Boolean(a.logo)) || b.jobs - a.jobs).slice(0, 24);
   const n = (v: number) => v.toLocaleString("en-US");
 
   return (
     <>
       {/* Hero */}
       <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-brand-500/25 blur-3xl" />
-          <div className="absolute -bottom-48 right-0 h-[30rem] w-[30rem] rounded-full bg-sky-500/20 blur-3xl" />
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px]" />
-        </div>
+        <BrandAurora />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:linear-gradient(to_bottom,transparent,black_40%,black_70%,transparent)]" />
         <Container className="relative py-20 text-center sm:py-28">
-          <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-slate-300">
+          <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm text-slate-300 backdrop-blur">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-400" />
             </span>
-            {n(counts.total)} remote jobs · updated every hour
+            <ShinyText color="#cbd5e1" shineColor="#ffffff" speed={3}>{`${n(counts.total)} remote jobs · updated every hour`}</ShinyText>
           </p>
           <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight sm:text-6xl">
             Remote jobs you can do from the{" "}
@@ -44,8 +44,9 @@ export default async function Home() {
           <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-300">
             Every role comes straight from the company&apos;s own job board, checked for remote and filtered to where you live. No reposts, no expired listings.
           </p>
+          <NowHiring roles={roles.slice(0, 8).map((r) => ({ label: r.label, count: r.count }))} />
 
-          <form action="/jobs" method="get" className="mx-auto mt-10 flex max-w-3xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/30 sm:flex-row">
+          <form action="/jobs" method="get" className="mx-auto mt-8 flex max-w-3xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-2xl shadow-black/30 sm:flex-row">
             <label className="flex flex-1 items-center gap-3 px-3">
               <SearchIcon className="h-5 w-5 shrink-0 text-slate-400" />
               <span className="sr-only">Job title or company</span>
@@ -79,14 +80,18 @@ export default async function Home() {
       {/* Numbers */}
       <section className="border-b border-slate-200 bg-white">
         <Container className="grid grid-cols-2 divide-slate-200 py-8 text-center sm:grid-cols-4 sm:divide-x">
-          {[
-            [n(counts.total), "open remote jobs"],
-            [n(companies.length), "companies hiring"],
-            [n(counts.countries.CA ?? 0), "open to Canada"],
-            [n(counts.withSalary), "with salary listed"],
-          ].map(([v, l]) => (
+          {(
+            [
+              [counts.total, "open remote jobs"],
+              [companies.length, "companies hiring"],
+              [counts.countries.CA ?? 0, "open to Canada"],
+              [counts.withSalary, "with salary listed"],
+            ] as const
+          ).map(([v, l]) => (
             <div key={l} className="py-2">
-              <div className="text-2xl font-bold text-slate-900 sm:text-3xl">{v}</div>
+              <div className="text-2xl font-bold tabular-nums text-slate-900 sm:text-3xl">
+                <Stat value={v} />
+              </div>
               <div className="mt-1 text-sm text-slate-500">{l}</div>
             </div>
           ))}
@@ -94,19 +99,10 @@ export default async function Home() {
       </section>
 
       {/* Companies */}
-      {withLogos.length > 0 && (
-        <section className="bg-white pb-12 pt-4">
-          <Container>
-            <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-slate-400">Hiring remotely right now</p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {withLogos.map((c) => (
-                <Link key={c.slug} href={`/companies/${c.slug}`} className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-sm">
-                  <CompanyLogo name={c.name} logo={c.logo} size={24} />
-                  {c.name}
-                </Link>
-              ))}
-            </div>
-          </Container>
+      {hiring.length > 0 && (
+        <section className="overflow-hidden bg-white pb-12 pt-4">
+          <p className="mb-6 text-center text-sm font-medium uppercase tracking-wider text-slate-400">Hiring remotely right now</p>
+          <HiringLoop companies={hiring.map((c) => ({ slug: c.slug, name: c.name, logo: c.logo }))} />
         </section>
       )}
 
@@ -134,10 +130,12 @@ export default async function Home() {
             <SectionHeading title="Browse by category" sub="Remote roles across every kind of work." />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {roles.map((r) => (
-                <Link key={r.slug} href={`/remote/${r.slug}`} className="group rounded-2xl border border-slate-200 bg-slate-50/50 p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:bg-white hover:shadow-md">
-                  <div className="font-semibold text-slate-900 group-hover:text-brand-700">{r.label}</div>
+                <SpotlightCard key={r.slug} theme="light" spotlightColor="rgba(16, 185, 129, 0.55)" spotlightSize={220} className="group rounded-2xl! p-5! transition hover:-translate-y-0.5">
+                  <Link href={`/remote/${r.slug}`} className="font-semibold text-slate-900 after:absolute after:inset-0 after:z-[2] group-hover:text-brand-700">
+                    {r.label}
+                  </Link>
                   <div className="mt-1 text-sm text-slate-500">{n(r.count)} open jobs</div>
-                </Link>
+                </SpotlightCard>
               ))}
             </div>
           </Container>
@@ -153,14 +151,16 @@ export default async function Home() {
               { href: "/remote/usa", title: "Remote jobs in the USA", count: counts.countries.US ?? 0, flag: "🇺🇸" },
               { href: "/remote/canada", title: "Remote jobs in Canada", count: counts.countries.CA ?? 0, flag: "🇨🇦" },
             ].map((c) => (
-              <Link key={c.href} href={c.href} className="group flex items-center justify-between rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-7 text-white transition hover:shadow-xl">
+              <SpotlightCard key={c.href} spotlightColor="rgba(52, 211, 153, 0.6)" spotlightSize={320} style={{ "--spotlight-card-surface": "#0f172a" } as React.CSSProperties} className="group flex items-center justify-between rounded-2xl! p-7! text-white">
                 <div>
                   <div className="text-3xl">{c.flag}</div>
-                  <div className="mt-3 text-xl font-bold">{c.title}</div>
+                  <Link href={c.href} className="mt-3 block text-xl font-bold after:absolute after:inset-0 after:z-[2]">
+                    {c.title}
+                  </Link>
                   <div className="mt-1 text-slate-300">{n(c.count)} open jobs</div>
                 </div>
                 <span className="text-2xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-300">→</span>
-              </Link>
+              </SpotlightCard>
             ))}
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">

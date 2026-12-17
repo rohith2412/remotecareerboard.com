@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandAurora } from "./Fancy";
 import { Logo } from "./ui";
 
 export function GoogleMark() {
@@ -31,8 +32,7 @@ export function AuthCard({ title, sub, error, google, next, children, footer }: 
   return (
     <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
       <div className="relative hidden overflow-hidden bg-slate-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 right-0 h-96 w-96 rounded-full bg-sky-500/20 blur-3xl" />
+        <BrandAurora height={0.4} />
         <Link href="/" className="relative">
           <Logo dark />
         </Link>
