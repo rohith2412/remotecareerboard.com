@@ -98,6 +98,15 @@ body {
   padding: 0 1.25em;
   font-size: 16px;
 }
+/* On the job page the button stays blue: no slide to green on hover. */
+.apply-btn-lg:hover,
+.apply-btn-lg:focus-visible {
+  box-shadow: 0 0.5em 0.9em 0 rgba(30, 143, 255, 0.35);
+}
+.apply-btn-lg:hover > span,
+.apply-btn-lg:focus-visible > span {
+  transform: none;
+}
 .apply-btn:active {
   transform: scale(0.95);
 }

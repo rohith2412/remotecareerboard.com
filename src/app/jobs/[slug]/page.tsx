@@ -59,9 +59,6 @@ export default async function JobPage({ params }: Props) {
       <span>
         Apply now <span aria-hidden>→</span>
       </span>
-      <span aria-hidden>
-        Let&apos;s go <span>↗</span>
-      </span>
     </a>
   );
   return (
