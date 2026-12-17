@@ -11,7 +11,6 @@ const NAV = [
   {
     href: "/jobs",
     label: "Find jobs",
-    live: true,
     icon: (
       <svg viewBox="0 0 24 24" className={icon} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
         <circle cx="11" cy="11" r="7" />
@@ -35,15 +34,6 @@ const NAV = [
 // /jobs/<slug> counts as Find jobs; /remote/usa/... as USA, and so on.
 const isActive = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 
-function LiveDot() {
-  return (
-    <span className="relative flex h-1.5 w-1.5" aria-hidden>
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75 motion-reduce:animate-none" />
-      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-brand-500" />
-    </span>
-  );
-}
-
 export function SiteHeader() {
   const path = usePathname() ?? "/";
   const [scrolled, setScrolled] = useState(false);
@@ -63,7 +53,6 @@ export function SiteHeader() {
 
   return (
     <header className={`sticky top-0 z-40 bg-white/80 backdrop-blur-xl transition-shadow duration-300 ${scrolled ? "shadow-[0_8px_30px_-12px_rgba(15,23,42,0.18)]" : ""}`}>
-      <div aria-hidden className="nav-glow h-[3px] w-full" />
       <div className={`border-b transition-colors duration-300 ${scrolled ? "border-transparent" : "border-slate-200/80"}`}>
         <div className="mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/jobs" aria-label="Remote Career Board home" className="shrink-0">
@@ -82,7 +71,6 @@ export function SiteHeader() {
                 >
                   <span className={on ? "text-brand-600" : ""}>{n.icon}</span>
                   {n.label}
-                  {n.live && <LiveDot />}
                 </Link>
               );
             })}
@@ -111,7 +99,6 @@ export function SiteHeader() {
                 <Link key={n.href} href={n.href} aria-current={on ? "page" : undefined} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-medium ${on ? "bg-brand-50 text-brand-800" : "text-slate-700"}`}>
                   <span className="flex w-5 justify-center">{n.icon}</span>
                   {n.label}
-                  {n.live && <LiveDot />}
                 </Link>
               );
             })}
