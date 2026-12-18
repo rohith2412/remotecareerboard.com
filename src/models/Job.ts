@@ -38,6 +38,8 @@ export interface IJob {
   publishedAt: Date;
   lastSeenAt: Date;
   closedAt?: Date;
+  // When a missing description was last asked for again (lib/career-pages/jobs.ts fillDescriptions).
+  descriptionTriedAt?: Date;
 }
 
 const JobSchema = new Schema<IJob>(
@@ -73,6 +75,7 @@ const JobSchema = new Schema<IJob>(
     publishedAt: { type: Date, default: Date.now },
     lastSeenAt: { type: Date, default: Date.now },
     closedAt: { type: Date },
+    descriptionTriedAt: { type: Date },
   },
   { collection: "jobs", versionKey: false }
 );

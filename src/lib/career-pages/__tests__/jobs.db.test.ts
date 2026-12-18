@@ -24,6 +24,7 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
   let listed: GhJob[] = [];
   let companyId = "";
   let check: () => Promise<Record<string, unknown>>;
+  let fakeNet: import("../http").Deps;
   let models: { Job: typeof import("@/models/Job").Job; TrackedJob: typeof import("@/models/TrackedJob").TrackedJob };
   let publishingWas = true;
   const descriptions: Record<number, string> = {
@@ -55,6 +56,7 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
       [`https://boards-api.greenhouse.io/v1/boards/${TOKEN}/jobs`]: () => json({ jobs: listed }),
       ...Object.fromEntries(Object.entries(descriptions).map(([id, html]) => [`https://boards-api.greenhouse.io/v1/boards/${TOKEN}/jobs/${id}`, () => (busy.has(Number(id)) ? new Response("slow down", { status: 429 }) : json({ content: html }))])),
     });
+    fakeNet = deps;
     check = async () => {
       const r = await checkCompany(companyId, { trigger: "manual", logos: false }, deps);
       if (!("result" in r)) throw new Error(r.error);
@@ -174,6 +176,21 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
     expect(await page(12)).toBeNull();
     busy.delete(12);
     expect(await check()).toMatchObject({ published: 1 });
+    expect((await page(12))?.description).toContain("Remote in the US");
+  });
+
+  it("fills in a published job's missing description, asking again at most once a day", async () => {
+    const { fillDescriptions } = await import("../jobs");
+    const company = new mongoose.Types.ObjectId(companyId);
+    const slug = (await tracked(12))!.jobSlug as string;
+    await models.Job.updateOne({ slug }, { $set: { description: "" }, $unset: { descriptionTriedAt: "" } });
+    busy.add(12);
+    expect(await fillDescriptions({ limit: 10, deps: fakeNet, company })).toMatchObject({ filled: 0 });
+    busy.delete(12);
+    expect(await fillDescriptions({ limit: 10, deps: fakeNet, company })).toMatchObject({ filled: 0 });
+    expect((await page(12))?.description).toBe("");
+    await models.Job.updateOne({ slug }, { $set: { descriptionTriedAt: new Date(Date.now() - 2 * DAY) } });
+    expect(await fillDescriptions({ limit: 10, deps: fakeNet, company })).toMatchObject({ filled: 1, closed: [] });
     expect((await page(12))?.description).toContain("Remote in the US");
   });
 });

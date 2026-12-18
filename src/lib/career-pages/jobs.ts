@@ -383,6 +383,64 @@ export async function publishQueued(opts: PublishOptions): Promise<PublishCounts
   return counts;
 }
 
+// Open jobs published without a description (their board refused the read at the time, before publishing waited
+// for one): a few each run, each asked for again at most once a day, leaving a board alone for the rest of the run
+// once it refuses. A job whose description shows it isn't remote here after all is closed.
+export async function fillDescriptions(opts: { limit: number; deps?: Deps; deadline?: number; now?: Date; company?: Types.ObjectId }) {
+  await connectDB();
+  const now = opts.now ?? new Date();
+  const deps = opts.deps ?? defaultDeps;
+  type Row = { _id: Types.ObjectId; slug: string; tracked: Types.ObjectId; company: Types.ObjectId; title: string; locations: string[]; applyUrl: string; salaryMin?: number; countries: string[] };
+  const rows = (await Job.find({
+    ...(opts.company ? { company: opts.company } : {}),
+    closedAt: null,
+    description: { $in: ["", null] },
+    $or: [{ descriptionTriedAt: null }, { descriptionTriedAt: { $lt: new Date(now.getTime() - DAY) } }],
+  })
+    .select("slug tracked company title locations applyUrl salaryMin countries")
+    .limit(opts.limit)
+    .lean()) as unknown as Row[];
+  const done = { filled: 0, closed: [] as string[] };
+  const ios = new Map<string, ReturnType<typeof makeIo>>();
+  const refused = new Set<string>();
+  for (const row of rows) {
+    if (opts.deadline && Date.now() > opts.deadline) break;
+    const key = String(row.company);
+    if (refused.has(key)) continue;
+    await Job.updateOne({ _id: row._id }, { $set: { descriptionTriedAt: now } });
+    const [company, t] = await Promise.all([
+      MonitoredCompany.findById(row.company).select("careerPageType atsToken").lean() as Promise<{ careerPageType: CareerPageType; atsToken?: string } | null>,
+      TrackedJob.findById(row.tracked).select("externalId remote department employmentType").lean() as Promise<Pick<ITrackedJob, "externalId" | "remote" | "department" | "employmentType"> | null>,
+    ]);
+    const reader = company && READERS[company.careerPageType];
+    if (!company?.atsToken || !reader?.describe || !t) continue;
+    if (!ios.has(key)) ios.set(key, makeIo(deps));
+    const job: ExtractedJob = { externalId: t.externalId, title: row.title, url: row.applyUrl, locations: row.locations, remote: t.remote, department: t.department, employmentType: t.employmentType, postedAt: null, description: "", salary: "" };
+    const more = await reader.describe(job, company.atsToken, ios.get(key)!).catch(() => null);
+    if (!more) {
+      refused.add(key);
+      continue;
+    }
+    const description = (more.description ?? "").slice(0, 20_000);
+    if (!description.trim()) continue;
+    const verdict = classifyRemote({ title: row.title, locations: more.locations ?? row.locations, remote: t.remote, description, salary: "" });
+    if (verdict.status === "reject") {
+      await Job.updateOne({ _id: row._id }, { $set: { closedAt: now, description } });
+      await TrackedJob.updateOne({ _id: row.tracked }, { $set: { publication: "skipped", note: verdict.reason } });
+      done.closed.push(row.slug);
+      continue;
+    }
+    const currency = row.countries.length === 1 && row.countries[0] === "CA" ? "CAD" : "USD";
+    const salary = row.salaryMin == null ? salaryFromDescription(description, currency) : null;
+    await Job.updateOne(
+      { _id: row._id },
+      { $set: { description, ...(salary ? { salaryMin: salary.min, salaryMax: salary.max, salaryCurrency: salary.currency, salaryUnit: salary.unit, salaryAnnualMin: annualMin(salary) } : {}) } }
+    );
+    done.filled++;
+  }
+  return done;
+}
+
 // Closes published jobs whose board hasn't listed them for a week (their company's checks keep failing, or it was
 // removed), so no page shows a job that may be gone.
 export async function closeStaleJobs(now = new Date()) {

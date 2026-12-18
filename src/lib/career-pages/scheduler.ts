@@ -7,11 +7,13 @@ import { checkCompany } from "./check";
 import { defaultDeps, type Deps } from "./http";
 import { discover } from "./discovery";
 import { ensureIdentity } from "./identity";
-import { closeStaleJobs, publishQueued, refreshJobPages } from "./jobs";
+import { closeStaleJobs, fillDescriptions, publishQueued, refreshJobPages } from "./jobs";
 
 const LEASE_MS = 10 * 60_000;
 // Companies without a logo looked up at the end of each run.
 const LOGO_CATCH_UP = 6;
+// Jobs published without a description, asked for again each run.
+const DESCRIPTION_CATCH_UP = 12;
 
 export type RunReport = {
   checked: number;
@@ -30,6 +32,8 @@ export type RunReport = {
   // Google was asked to crawl through its Indexing API.
   indexNow?: number;
   googleIndexing?: number;
+  // Jobs published without a description that got theirs this run.
+  descriptionsFilled?: number;
   durationMs: number;
 };
 
@@ -100,9 +104,19 @@ export async function runDueChecks(
   const pub = await publishQueued({ limit: publishLimit, deps, logos, deadline });
   report.published += pub.published;
   report.duplicates += pub.duplicates;
+  let described: { filled: number; closed: string[] } = { filled: 0, closed: [] };
+  if (!opts.only) {
+    try {
+      described = await fillDescriptions({ limit: DESCRIPTION_CATCH_UP, deps, deadline });
+      if (described.filled) report.descriptionsFilled = described.filled;
+      report.closedJobs += described.closed.length;
+    } catch (err) {
+      report.errors.push({ company: "(descriptions)", error: String((err as Error)?.message ?? err).slice(0, 300) });
+    }
+  }
   const stale = await closeStaleJobs();
   report.closedJobs += stale.length;
-  refreshJobPages([...pub.slugs, ...stale]);
+  refreshJobPages([...pub.slugs, ...stale, ...described.closed, ...(described.filled ? ["(descriptions)"] : [])]);
 
   // Companies whose jobs show without a logo: a few each run, while time is left. Publishing looks a company up when
   // it publishes, but one that stopped publishing (or was added before a lookup existed) would otherwise wait.
