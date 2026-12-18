@@ -1,6 +1,7 @@
 // Reads the descriptions of open jobs that were published without one (their board refused the read at the time),
 // politely, one board at a time. A job whose description shows it isn't remote here after all is closed.
-//   npx tsx --env-file=.env.local scripts/fill-descriptions.ts [--dry]
+//   npx tsx --env-file=.env.local scripts/fill-descriptions.ts [--dry] [--pause=SECONDS]
+// Boards throttle quick reads (Workable answers "slow down"), so it waits between reads and backs off when refused.
 import mongoose from "mongoose";
 import { connectDB } from "../src/lib/mongodb";
 import { annualMin, classifyRemote, salaryFromDescription } from "../src/lib/remote";
@@ -15,6 +16,8 @@ type Row = { _id: unknown; slug: string; tracked: unknown; company: unknown; tit
 
 async function main() {
   const dry = process.argv.includes("--dry");
+  const pause = Number(process.argv.find((a) => a.startsWith("--pause="))?.split("=")[1] ?? 6) * 1000;
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   await connectDB();
   const jobs = (await Job.find({ closedAt: null, $or: [{ description: "" }, { description: null }] })
     .select("slug tracked company title locations applyUrl salaryMin countries")
@@ -37,7 +40,13 @@ async function main() {
       const t = (await TrackedJob.findById(row.tracked).select("externalId remote department employmentType").lean()) as { externalId: string; remote: boolean; department: string; employmentType: string } | null;
       if (!t) continue;
       const job = { externalId: t.externalId, title: row.title, url: row.applyUrl, locations: row.locations, remote: t.remote, department: t.department, employmentType: t.employmentType, postedAt: null, description: "", salary: "" };
-      const more = await reader.describe(job, company.atsToken, io).catch(() => null);
+      await wait(pause);
+      let more = await reader.describe(job, company.atsToken, io).catch(() => null);
+      if (!more) {
+        // Refused: back off for a minute and ask once more.
+        await wait(60_000);
+        more = await reader.describe(job, company.atsToken, io).catch(() => null);
+      }
       if (!more) {
         done.refused++;
         // A board that keeps refusing is left for another day.
