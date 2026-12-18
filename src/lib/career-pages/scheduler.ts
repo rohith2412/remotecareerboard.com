@@ -1,4 +1,7 @@
+import { notifyGoogle } from "@/lib/google-indexing";
+import { pingIndexNow } from "@/lib/indexnow";
 import { connectDB } from "@/lib/mongodb";
+import { Job } from "@/models/Job";
 import { MonitoredCompany } from "@/models/MonitoredCompany";
 import { checkCompany } from "./check";
 import { defaultDeps, type Deps } from "./http";
@@ -20,6 +23,10 @@ export type RunReport = {
   stillDue: number;
   // Companies found and added automatically this run.
   discovered: { checked: number; added: number; names: string[] } | null;
+  // Pages added or removed this run that search engines were told about through IndexNow, and new job pages
+  // Google was asked to crawl through its Indexing API.
+  indexNow?: number;
+  googleIndexing?: number;
   durationMs: number;
 };
 
@@ -93,6 +100,27 @@ export async function runDueChecks(
   const stale = await closeStaleJobs();
   report.closedJobs += stale.length;
   refreshJobPages([...pub.slugs, ...stale]);
+
+  // Every job page published or closed during the run, and its company's page, for the search engines.
+  try {
+    const since = new Date(started);
+    const changed = (await Job.find({ $or: [{ publishedAt: { $gte: since } }, { closedAt: { $gte: since } }] })
+      .select("slug companySlug publishedAt closedAt")
+      .lean()) as unknown as { slug: string; companySlug?: string; publishedAt?: Date; closedAt?: Date }[];
+    const paths = changed.flatMap((j) => [`/jobs/${j.slug}`, ...(j.companySlug ? [`/companies/${j.companySlug}`] : [])]);
+    const sent = await pingIndexNow(paths);
+    if (sent.sent) report.indexNow = sent.sent;
+    if (sent.error) report.errors.push({ company: "(IndexNow)", error: sent.error });
+    const fresh = changed
+      .filter((j) => !j.closedAt && j.publishedAt && j.publishedAt >= since)
+      .sort((a, b) => +b.publishedAt! - +a.publishedAt!)
+      .map((j) => `/jobs/${j.slug}`);
+    const google = await notifyGoogle(fresh);
+    if (google.sent) report.googleIndexing = google.sent;
+    if (google.error) report.errors.push({ company: "(Google Indexing API)", error: google.error });
+  } catch (err) {
+    report.errors.push({ company: "(IndexNow)", error: String((err as Error)?.message ?? err).slice(0, 300) });
+  }
 
   report.stillDue = await MonitoredCompany.countDocuments({ status: "active", nextCheckAt: { $lte: new Date() } });
   report.durationMs = Date.now() - started;

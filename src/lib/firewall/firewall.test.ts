@@ -127,6 +127,8 @@ describe("the whole firewall", () => {
     const real = person({ userAgent: GOOGLEBOT, ip: "66.249.64.5", ...{ secFetchMode: "", secChUa: "", acceptLanguage: "" } });
     for (let i = 0; i < 200; i++) expect(await inspect(real, { fetcher })).toBeNull();
     expect(await inspect({ ...real, path: TRAP_PATH }, { fetcher })).toBeNull();
+    // Even with a Chrome version newer than the firewall expects (Googlebot always runs the latest Chrome).
+    expect(await inspect({ ...real, userAgent: GOOGLEBOT.replace("Chrome/156", "Chrome/199") }, { fetcher })).toBeNull();
 
     const fake = { ...real, ip: "43.160.1.1" };
     expect(await inspect(fake, { fetcher })).toBe("fake google crawler");

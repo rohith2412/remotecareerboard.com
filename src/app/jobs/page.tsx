@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { FilterPanel } from "@/components/FilterPanel";
 import { JobGrid } from "@/components/JobCard";
@@ -6,7 +7,7 @@ import { Pagination } from "@/components/Pagination";
 import { PAGE_SIZE, searchJobs } from "@/lib/data";
 import { parseFilters } from "@/lib/filters";
 import { jsonLdString } from "@/lib/job-seo";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL, fitTitle } from "@/lib/site";
 
 // Who the site is and how to search it, for search engines (the site name and logo in results, and a search box).
 const SITE_JSON_LD = [
@@ -24,12 +25,17 @@ const SITE_JSON_LD = [
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const { params } = parseFilters(await searchParams);
-  const filtered = Object.keys(params).length > 0;
+  const { params, page } = parseFilters(await searchParams);
+  const filtered = Object.keys(params).some((k) => k !== "page");
+  // Each page of the full list is its own page to Google (its own address, title and canonical), so the jobs
+  // deeper in the list are reached by links as well as by the sitemap.
+  const nth = !filtered && page > 1 ? page : 0;
   return {
-    title: "All Remote Jobs in the US & Canada",
-    description: "Search every remote job open to people in the US and Canada by keyword, country, time zone, role, level, salary and date posted.",
-    alternates: { canonical: "/jobs" },
+    title: nth ? fitTitle(`All Remote Jobs in the US & Canada – Page ${nth}`, `Remote Jobs in the US & Canada – Page ${nth}`) : "All Remote Jobs in the US & Canada",
+    description: nth
+      ? `Page ${nth} of every remote job open to people in the US and Canada, newest first.`
+      : "Search every remote job open to people in the US and Canada by keyword, country, time zone, role, level, salary and date posted.",
+    alternates: { canonical: nth ? `/jobs?page=${nth}` : "/jobs" },
     // Filtered searches are endless combinations: followed, not indexed. The list pages cover the useful ones.
     ...(filtered ? { robots: { index: false, follow: true } } : {}),
   };
@@ -39,6 +45,8 @@ export default async function JobsPage({ searchParams }: Props) {
   const { filters, page, params } = parseFilters(await searchParams);
   const { jobs, total } = await searchJobs(filters, page);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // Past the last page: a real 404, not an empty page that search engines flag as a "soft 404".
+  if (page > pages) notFound();
   const active = Object.keys(params).filter((k) => k !== "page").length;
   return (
     <div className="mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-6 lg:py-10">
