@@ -6,9 +6,12 @@ import { MonitoredCompany } from "@/models/MonitoredCompany";
 import { checkCompany } from "./check";
 import { defaultDeps, type Deps } from "./http";
 import { discover } from "./discovery";
+import { ensureIdentity } from "./identity";
 import { closeStaleJobs, publishQueued, refreshJobPages } from "./jobs";
 
 const LEASE_MS = 10 * 60_000;
+// Companies without a logo looked up at the end of each run.
+const LOGO_CATCH_UP = 6;
 
 export type RunReport = {
   checked: number;
@@ -100,6 +103,27 @@ export async function runDueChecks(
   const stale = await closeStaleJobs();
   report.closedJobs += stale.length;
   refreshJobPages([...pub.slugs, ...stale]);
+
+  // Companies whose jobs show without a logo: a few each run, while time is left. Publishing looks a company up when
+  // it publishes, but one that stopped publishing (or was added before a lookup existed) would otherwise wait.
+  if (logos && !opts.only) {
+    try {
+      const weekAgo = new Date(Date.now() - 7 * 86_400_000);
+      const missing = await MonitoredCompany.find({
+        status: "active",
+        logo: { $in: ["", null] },
+        $or: [{ identityCheckedAt: null }, { identityCheckedAt: { $lt: weekAgo } }, { domain: { $nin: ["", null] }, iconCheckedAt: null }],
+      })
+        .limit(LOGO_CATCH_UP)
+        .lean();
+      for (const company of missing) {
+        if (Date.now() > deadline) break;
+        await ensureIdentity(company as never, deps).catch(() => ({}));
+      }
+    } catch (err) {
+      report.errors.push({ company: "(logos)", error: String((err as Error)?.message ?? err).slice(0, 300) });
+    }
+  }
 
   // Every job page published or closed during the run, and its company's page, for the search engines.
   try {

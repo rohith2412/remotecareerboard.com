@@ -129,12 +129,37 @@ export function nameSpecificEnough(name: string): boolean {
   return words.length > 1 || flat(name.replace(GENERIC, " ")).length >= 6;
 }
 
-// Tries the likely addresses in turn; the first whose homepage names the company is its website.
-export async function guessDomain(name: string, deps: Deps = defaultDeps): Promise<string> {
-  // A short one-word name (Apex, Nice) is shared by many companies: a guess could show someone else's logo.
-  if (!nameSpecificEnough(name)) return "";
-  for (const domain of guessDomains(name)) {
+// The company's account name on its job board, without the board's own additions: amgen.wd1/careers → amgen,
+// guidepointsecurity → guidepointsecurity, wurljobs → wurl, utilisave-llc-1 → utilisave.
+export function boardAccount(type?: string, token?: string): string {
+  if (!token) return "";
+  let account = (type === "workday" ? token.split(".")[0] : token.split("/")[0]).toLowerCase();
+  for (let i = 0; i < 3; i++) account = account.replace(/[-_]?(\d+|jobs|careers|hiring|inc|llc|corp|corporation|internships?)$/, "");
+  return flat(account);
+}
+
+// Whether the board account is the company's name (Amgen on amgen.wd1, GuidePoint Security on
+// guidepointsecurity): a second, independent sign that <account>.com is its website.
+export function accountNamesCompany(account: string, name: string): boolean {
+  if (account.length < 3) return false;
+  return account === flat(name) || account === flat(name.replace(GENERIC, " "));
+}
+
+// Tries the likely addresses in turn; the first whose homepage names the company is its website. account is the
+// company's job-board account name, when known.
+export async function guessDomain(name: string, deps: Deps = defaultDeps, account = ""): Promise<string> {
+  const vouched = accountNamesCompany(account, name);
+  // A short one-word name (Apex, Nice) is shared by many companies: a guess could show someone else's logo. Unless
+  // the job board's account is that same name, which pins it down (Amgen's board is amgen.wd1 → amgen.com).
+  if (!nameSpecificEnough(name) && !vouched) return "";
+  const byAccount = vouched ? `${account}.com` : "";
+  for (const domain of [...new Set([byAccount, ...guessDomains(name)].filter(Boolean))]) {
+    // Short names only get the address their board account vouches for.
+    if (!nameSpecificEnough(name) && domain !== byAccount) continue;
     const res = await politeFetch(`https://${domain}`, { conditional: false, maxBytes: 1_000_000 }, deps).catch(() => null);
+    // A big company's site often turns robots away; with the name and the board account agreeing, that address is
+    // still theirs.
+    if (domain === byAccount && res && ["blocked", "rate_limited", "robots_disallowed"].includes(res.outcome)) return domain;
     if (!res || res.outcome !== "ok" || !res.body) continue;
     // Where it ended up counts only if it is still a name-matching site (not a marketplace it forwarded to).
     const landed = rootDomain(hostOf(res.finalUrl) || domain);
@@ -157,7 +182,7 @@ export async function findIdentity(company: CompanyRef, deps: Deps = defaultDeps
     const res = await politeFetch(page, { conditional: false, maxBytes: 3_000_000 }, deps).catch(() => null);
     if (res?.outcome === "ok" && res.body) found = readIdentity(type!, res.body, res.finalUrl, company.name);
   }
-  if (!found.domain) found = { ...found, domain: await guessDomain(company.name, deps).catch(() => "") };
+  if (!found.domain) found = { ...found, domain: await guessDomain(company.name, deps, boardAccount(type, token)).catch(() => "") };
   return found;
 }
 

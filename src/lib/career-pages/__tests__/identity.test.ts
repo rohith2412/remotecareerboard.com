@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { domainMatchesName, guessDomains, nameSpecificEnough, pageNamesCompany, readIdentity, rootDomain, siteIconFrom } from "../identity";
+import { fakeDeps, html } from "./fakes";
+import { accountNamesCompany, boardAccount, domainMatchesName, guessDomain, guessDomains, nameSpecificEnough, pageNamesCompany, readIdentity, rootDomain, siteIconFrom } from "../identity";
 
 describe("reading a company's website and logo from its job board", () => {
   it("takes Ashby's listed website and square logo", () => {
@@ -99,5 +100,41 @@ describe("siteIconFrom", () => {
     expect(siteIconFrom(`<link rel="shortcut icon" href="/favicon.ico"><link rel="icon" sizes="32x32" href="/f.png">`, page)).toBe("");
     expect(siteIconFrom(`<link rel="mask-icon" href="/mask.svg"><link rel="icon" href="data:image/svg+xml,abc">`, page)).toBe("");
     expect(siteIconFrom(`<link rel="apple-touch-icon" href="http://acme.com/a.png">`, page)).toBe("");
+  });
+
+  it("reads the company's job-board account name", () => {
+    expect(boardAccount("workday", "amgen.wd1/careers")).toBe("amgen");
+    expect(boardAccount("greenhouse", "guidepointsecurity")).toBe("guidepointsecurity");
+    expect(boardAccount("greenhouse", "wurljobs")).toBe("wurl");
+    expect(boardAccount("workable", "utilisave-llc-1")).toBe("utilisave");
+    expect(boardAccount("lever", undefined)).toBe("");
+  });
+
+  it("trusts a short name only when its board account is the same name", () => {
+    expect(accountNamesCompany("amgen", "Amgen")).toBe(true);
+    expect(accountNamesCompany("guidepointsecurity", "GuidePoint Security")).toBe(true);
+    expect(accountNamesCompany("veeva", "Veeva Systems")).toBe(true);
+    expect(accountNamesCompany("solutions", "Cadence Solutions")).toBe(false);
+    expect(accountNamesCompany("ab", "AB")).toBe(false);
+  });
+
+  it("guesses a short name's website from its board account, and still checks the page", async () => {
+    const { deps, calls } = fakeDeps({
+      "https://amgen.com/": () => html("<title>Amgen | Biotechnology</title>"),
+      "https://amgen.com": () => html("<title>Amgen | Biotechnology</title>"),
+    });
+    expect(await guessDomain("Amgen", deps, "amgen")).toBe("amgen.com");
+    // Without the board account, a short name isn't guessed at all.
+    calls.length = 0;
+    expect(await guessDomain("Amgen", deps, "")).toBe("");
+    expect(calls).toHaveLength(0);
+    // The account's site has to name the company.
+    const other = fakeDeps({ "https://wex.com/": () => html("<title>Domain for sale</title>"), "https://wex.com": () => html("<title>Domain for sale</title>") });
+    expect(await guessDomain("WEX", other.deps, "wex")).toBe("");
+  });
+
+  it("keeps the board account's address when the site turns robots away", async () => {
+    const { deps } = fakeDeps({ "https://veeva.com/": () => html("denied", { status: 403 }), "https://veeva.com": () => html("denied", { status: 403 }) });
+    expect(await guessDomain("Veeva Systems", deps, "veeva")).toBe("veeva.com");
   });
 });
