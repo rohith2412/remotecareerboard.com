@@ -14,6 +14,7 @@ const LEASE_MS = 10 * 60_000;
 const LOGO_CATCH_UP = 6;
 // Jobs published without a description, asked for again each run.
 const DESCRIPTION_CATCH_UP = 12;
+const DESCRIPTION_MS = 20_000;
 
 export type RunReport = {
   checked: number;
@@ -64,6 +65,19 @@ export async function runDueChecks(
   const deadline = started + budgetMs + discoverMs + publishGraceMs;
   const report: RunReport = { checked: 0, outcomes: {}, jobsFound: 0, newJobs: 0, closedJobs: 0, published: 0, duplicates: 0, errors: [], stillDue: 0, discovered: null, durationMs: 0 };
 
+  // Jobs published without a description first, for at most DESCRIPTION_MS: publishing below uses whatever time is
+  // left, so anything after it could find none. With nothing to fill this takes no time.
+  let described: { filled: number; closed: string[] } = { filled: 0, closed: [] };
+  if (!opts.only) {
+    try {
+      described = await fillDescriptions({ limit: DESCRIPTION_CATCH_UP, deps, deadline: Date.now() + DESCRIPTION_MS });
+      if (described.filled) report.descriptionsFilled = described.filled;
+      report.closedJobs += described.closed.length;
+    } catch (err) {
+      report.errors.push({ company: "(descriptions)", error: String((err as Error)?.message ?? err).slice(0, 300) });
+    }
+  }
+
   async function worker() {
     while (Date.now() - started < budgetMs) {
       const company = await claim(new Date(), opts.only);
@@ -104,16 +118,6 @@ export async function runDueChecks(
   const pub = await publishQueued({ limit: publishLimit, deps, logos, deadline });
   report.published += pub.published;
   report.duplicates += pub.duplicates;
-  let described: { filled: number; closed: string[] } = { filled: 0, closed: [] };
-  if (!opts.only) {
-    try {
-      described = await fillDescriptions({ limit: DESCRIPTION_CATCH_UP, deps, deadline });
-      if (described.filled) report.descriptionsFilled = described.filled;
-      report.closedJobs += described.closed.length;
-    } catch (err) {
-      report.errors.push({ company: "(descriptions)", error: String((err as Error)?.message ?? err).slice(0, 300) });
-    }
-  }
   const stale = await closeStaleJobs();
   report.closedJobs += stale.length;
   refreshJobPages([...pub.slugs, ...stale, ...described.closed, ...(described.filled ? ["(descriptions)"] : [])]);
