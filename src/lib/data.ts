@@ -195,8 +195,10 @@ export async function openJobCount() {
 // Open jobs for one sitemap file, oldest first so each file's contents stay stable as new jobs arrive.
 export async function sitemapJobs(chunk: number) {
   await connectDB();
+  // Sorted by _id (always indexed, and new jobs come last so earlier files stay stable): sorting by a field without
+  // an index makes MongoDB sort every job in memory, which fails past its 32 MB limit.
   const docs = (await Job.find({ closedAt: null })
-    .sort({ publishedAt: 1, _id: 1 })
+    .sort({ _id: 1 })
     .skip(chunk * SITEMAP_CHUNK)
     .limit(SITEMAP_CHUNK)
     .select("slug lastSeenAt postedAt")
