@@ -114,6 +114,8 @@ describe("siteIconFrom", () => {
     expect(accountNamesCompany("amgen", "Amgen")).toBe(true);
     expect(accountNamesCompany("guidepointsecurity", "GuidePoint Security")).toBe(true);
     expect(accountNamesCompany("veeva", "Veeva Systems")).toBe(true);
+    expect(accountNamesCompany("icf", "ICF International")).toBe(true);
+    expect(accountNamesCompany("allstate", "Allstate Insurance Company")).toBe(true);
     expect(accountNamesCompany("solutions", "Cadence Solutions")).toBe(false);
     expect(accountNamesCompany("ab", "AB")).toBe(false);
   });
@@ -131,6 +133,21 @@ describe("siteIconFrom", () => {
     // The account's site has to name the company.
     const other = fakeDeps({ "https://wex.com/": () => html("<title>Domain for sale</title>"), "https://wex.com": () => html("<title>Domain for sale</title>") });
     expect(await guessDomain("WEX", other.deps, "wex")).toBe("");
+  });
+
+  it("tries the board account as the board has it first (wexinc.com before wex.com)", async () => {
+    const { deps, calls } = fakeDeps({ "https://wexinc.com/": () => html("<title>WEX | Payments</title>"), "https://wexinc.com": () => html("<title>WEX | Payments</title>") });
+    expect(boardAccount("workday", "wexinc.wd5/WEXInc", { raw: true })).toBe("wexinc");
+    expect(await guessDomain("Wex", deps, "wex", "wexinc")).toBe("wexinc.com");
+    expect(calls.some((c) => c.url.includes("wex.com"))).toBe(false);
+  });
+
+  it("accepts the account's site naming the company by the account's word, and tries a look-alike account", async () => {
+    const icf = fakeDeps({ "https://icf.com/": () => html("<title>ICF: Strategic Solutions | ICF</title>"), "https://icf.com": () => html("<title>ICF: Strategic Solutions | ICF</title>") });
+    expect(await guessDomain("ICF International", icf.deps, "icf", "icf")).toBe("icf.com");
+    const title = "<title>Ensemble Health Partners | Revenue Cycle</title>";
+    const ens = fakeDeps({ "https://ensemblehp.com/": () => html(title), "https://ensemblehp.com": () => html(title) });
+    expect(await guessDomain("Ensemble Health Partners", ens.deps, "ensemblehp", "ensemblehp")).toBe("ensemblehp.com");
   });
 
   it("keeps the board account's address when the site turns robots away", async () => {
