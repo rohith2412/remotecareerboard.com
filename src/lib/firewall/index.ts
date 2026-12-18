@@ -7,7 +7,8 @@
 //   4. Crawlers that claim to be Google or Bing must come from Google's or Bing's published addresses. Only that
 //      request is refused, not the address: one fake claim from a shared network shouldn't lock everyone out.
 //   5. The bot trap: a link hidden from people and forbidden to crawlers by robots.txt. Only scrapers follow it.
-//   6. Page limits: too many full page loads from one neighbourhood of addresses in a minute or an hour.
+//   6. Page limits: too many full page loads from one address, or (far more) from its neighbourhood of addresses,
+//      in a minute or an hour. Only that address or neighbourhood is paused, for ten minutes.
 // FIREWALL_MODE=log (in Vercel's environment variables) only logs what would be refused; FIREWALL_MODE=off turns
 // the firewall off. Refusals show in Vercel's logs as lines starting with "[firewall]".
 import { matches } from "./admin-rules";
@@ -18,16 +19,22 @@ import { alwaysAllowed, DECLARED_BOT, refuse, type Visit } from "./rules";
 import { TRAP_PATH } from "./trap";
 
 export { worthLogging } from "./memory";
+export { TOO_MANY as TOO_MANY_PAGES };
 export { refuse, type Visit } from "./rules";
 export { TRAP_PATH } from "./trap";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-// Full page loads (not the small requests the site makes while you click around). People rarely open more than a
-// few a minute; a whole office or campus behind one address still stays well under these.
-const PEOPLE: Limits = { perMinute: 40, perHour: 400 };
+// Full page loads (not the small requests the site makes while you click around, nor the pages a browser preloads
+// when you point at a link). Someone browsing hard in several tabs stays well under the limit for one address. A
+// neighbourhood (a /24 of a home internet provider, say) is shared by many unrelated people, so it gets a far higher
+// limit: it only catches a scraper that rotates through the addresses around it.
+const PEOPLE: Limits = { perMinute: 60, perHour: 1000 };
+const PEOPLE_AREA: Limits = { perMinute: 300, perHour: 5000 };
 const DECLARED_BOTS: Limits = { perMinute: 120, perHour: 3000 };
+const PAUSE = 10 * MINUTE;
+export const TOO_MANY = "too many pages";
 
 export type FirewallMode = "block" | "log" | "off";
 export function firewallMode(): FirewallMode {
@@ -65,9 +72,16 @@ export async function inspect(r: Request, options: Parameters<typeof isRealCrawl
     return "bot trap";
   }
 
-  if (r.isPageLoad && overLimit(area, DECLARED_BOT.test(r.userAgent) ? DECLARED_BOTS : PEOPLE, now)) {
-    banFor(area, "too many pages", 30 * MINUTE, now);
-    return "too many pages";
+  if (r.isPageLoad) {
+    const bot = DECLARED_BOT.test(r.userAgent);
+    if (overLimit(`ip:${r.ip}`, bot ? DECLARED_BOTS : PEOPLE, now)) {
+      banFor(r.ip, TOO_MANY, PAUSE, now);
+      return TOO_MANY;
+    }
+    if (!bot && overLimit(area, PEOPLE_AREA, now)) {
+      banFor(area, TOO_MANY, PAUSE, now);
+      return TOO_MANY;
+    }
   }
   return null;
 }

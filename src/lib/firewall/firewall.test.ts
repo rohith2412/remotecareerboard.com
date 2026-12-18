@@ -142,15 +142,31 @@ describe("the whole firewall", () => {
     expect(await inspect(person({ ip: "203.0.113.8" }), { fetcher })).toBeNull();
   });
 
-  it("limits full page loads per neighbourhood, not the site's own navigation", async () => {
-    for (let i = 0; i < 40; i++) expect(await inspect(person({ ip: `198.51.100.${i}`, now: NOW + i }), { fetcher })).toBeNull();
+  it("limits full page loads per address, not the site's own navigation, and pauses only that address", async () => {
+    for (let i = 0; i < 60; i++) expect(await inspect(person({ ip: "198.51.100.1", now: NOW + i }), { fetcher })).toBeNull();
     // In-app navigation doesn't count.
-    for (let i = 0; i < 100; i++) expect(await inspect(person({ ip: "198.51.100.1", isPageLoad: false, now: NOW + 50 }), { fetcher })).toBeNull();
-    expect(await inspect(person({ ip: "198.51.100.77", now: NOW + 60 }), { fetcher })).toBe("too many pages");
-    expect(await inspect(person({ ip: "198.51.100.5", isPageLoad: false, now: NOW + 70 }), { fetcher })).toBe("banned: too many pages");
-    expect(await inspect(person({ ip: "198.51.101.5", now: NOW + 70 }), { fetcher })).toBeNull();
-    // The ban lasts half an hour.
-    expect(await inspect(person({ ip: "198.51.100.5", now: NOW + 31 * 60_000 }), { fetcher })).toBeNull();
+    for (let i = 0; i < 100; i++) expect(await inspect(person({ ip: "198.51.100.1", isPageLoad: false, now: NOW + 70 }), { fetcher })).toBeNull();
+    expect(await inspect(person({ ip: "198.51.100.1", now: NOW + 80 }), { fetcher })).toBe("too many pages");
+    expect(await inspect(person({ ip: "198.51.100.1", isPageLoad: false, now: NOW + 90 }), { fetcher })).toBe("banned: too many pages");
+    // A neighbour on the same internet provider isn't affected.
+    expect(await inspect(person({ ip: "198.51.100.2", now: NOW + 90 }), { fetcher })).toBeNull();
+    // The pause lasts ten minutes.
+    expect(await inspect(person({ ip: "198.51.100.1", now: NOW + 9 * 60_000 }), { fetcher })).toBe("banned: too many pages");
+    expect(await inspect(person({ ip: "198.51.100.1", now: NOW + 11 * 60_000 }), { fetcher })).toBeNull();
+  });
+
+  it("lets one person browse hard in several tabs", async () => {
+    // 50 pages a minute for ten minutes from one home address.
+    for (let m = 0; m < 10; m++)
+      for (let i = 0; i < 50; i++) expect(await inspect(person({ ip: "184.148.192.63", now: NOW + m * 60_000 + i }), { fetcher })).toBeNull();
+  });
+
+  it("still catches a scraper rotating through the addresses of one neighbourhood", async () => {
+    let refused = 0;
+    for (let i = 0; i < 400; i++) if (await inspect(person({ ip: `198.51.100.${i % 250}`, now: NOW + i }), { fetcher })) refused++;
+    expect(refused).toBeGreaterThan(0);
+    expect(await inspect(person({ ip: "198.51.100.251", now: NOW + 500 }), { fetcher })).toBe("banned: too many pages");
+    expect(await inspect(person({ ip: "198.51.101.5", now: NOW + 500 }), { fetcher })).toBeNull();
   });
 
   it("gives declared crawlers a higher limit", async () => {

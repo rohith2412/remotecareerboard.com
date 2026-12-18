@@ -1,7 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { isAdmin, isAdminPath, readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { clientIp } from "@/lib/blocked-ips";
-import { firewallMode, inspect, worthLogging } from "@/lib/firewall";
+import { firewallMode, inspect, TOO_MANY_PAGES, worthLogging } from "@/lib/firewall";
 import { currentRules, refreshRules } from "@/lib/firewall/admin-rules";
 import { neighbourhood } from "@/lib/firewall/ip";
 import { firewallKey, KEY_HEADER, reportingEnabled } from "@/lib/firewall/key";
@@ -23,6 +23,13 @@ async function sendReport(url: string, key: string, report: Report) {
 }
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+
+const SLOW_DOWN = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Slow down a little | Remote Career Board</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f8fafc;color:#0f172a;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:420px;margin:24px;padding:32px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;text-align:center}
+h1{font-size:20px;margin:0 0 8px}p{margin:0 0 20px;color:#475569}a{display:inline-block;padding:10px 18px;border-radius:8px;background:#1e90ff;color:#fff;font-weight:700;text-decoration:none}</style>
+</head><body><main><h1>That was a lot of pages very fast</h1><p>To keep scrapers out, we pause an address that opens pages faster than people usually do. Try again in about ten minutes.</p><a href="/jobs">Try again</a></main></body></html>`;
 
 function adminGate(request: NextRequest): NextResponse | null {
   const path = request.nextUrl.pathname;
@@ -71,7 +78,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     secChUa: h.get("sec-ch-ua") ?? "",
     acceptLanguage: h.get("accept-language") ?? "",
     // The site's own navigation and prefetching send these headers; a full page load doesn't.
-    isPageLoad: request.method === "GET" && !path.startsWith("/api/") && !h.has("rsc") && !h.has("next-router-prefetch"),
+    // Nor do the pages Chrome and others preload when you point at a link (Sec-Purpose: prefetch or prerender).
+    isPageLoad:
+      request.method === "GET" && !path.startsWith("/api/") && !h.has("rsc") && !h.has("next-router-prefetch") && !h.has("sec-purpose") && !h.has("purpose"),
     rules: currentRules(),
     now,
   });
@@ -88,6 +97,13 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
     console.warn(`[firewall] ${mode === "log" ? "would refuse" : "refused"} (${reason}) ${ip || "?"} ${country} ${path} ${userAgent.slice(0, 120)}`);
   }
   if (mode === "log") return NextResponse.next();
+  // Someone who opened pages very fast gets a short pause with a page that says so, not a bare refusal.
+  if (reason === TOO_MANY_PAGES || reason === `banned: ${TOO_MANY_PAGES}`) {
+    return new NextResponse(SLOW_DOWN, {
+      status: 429,
+      headers: { ...NO_STORE, "Content-Type": "text/html; charset=utf-8", "Retry-After": "600", "X-Blocked": reason },
+    });
+  }
   return new NextResponse("Forbidden", {
     status: 403,
     headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "X-Blocked": reason },
@@ -96,5 +112,5 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
 export const config = {
   // Everything except build files, images and other static files.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|txt|xml)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|_vercel/|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|woff2?|txt|xml|js|css|map|webmanifest)$).*)"],
 };
