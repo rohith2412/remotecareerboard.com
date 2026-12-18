@@ -17,7 +17,7 @@ function Avatar({ me, size }: { me: NonNullable<Me>; size: number }) {
     );
   }
   return (
-    <span className="flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+    <span className="flex shrink-0 items-center justify-center rounded-full bg-brand-500 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.42 }}>
       {initial}
     </span>
   );
@@ -41,7 +41,7 @@ export function AccountMenu() {
         <Link href="/login" className="whitespace-nowrap rounded-full px-2 py-2 text-sm font-semibold text-slate-700 min-[360px]:px-3 transition hover:bg-slate-100">
           Log in
         </Link>
-        <Link href="/signup" className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-brand-500 to-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgba(30,144,255,0.55)] transition hover:brightness-110 sm:inline-flex">
+        <Link href="/signup" className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 sm:inline-flex">
           Sign up free <span aria-hidden>→</span>
         </Link>
       </div>

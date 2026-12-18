@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { domainMatchesName, guessDomains, nameSpecificEnough, pageNamesCompany, readIdentity, rootDomain } from "../identity";
+import { domainMatchesName, guessDomains, nameSpecificEnough, pageNamesCompany, readIdentity, rootDomain, siteIconFrom } from "../identity";
 
 describe("reading a company's website and logo from its job board", () => {
   it("takes Ashby's listed website and square logo", () => {
@@ -81,5 +81,23 @@ describe("reading a company's website and logo from its job board", () => {
     expect(domainMatchesName("weekday.works", "Weekday AI")).toBe(true);
     expect(domainMatchesName("basepowercompany.com", "Base Power")).toBe(true);
     expect(domainMatchesName("zebra.com", "Acme Robotics")).toBe(false);
+  });
+});
+
+describe("siteIconFrom", () => {
+  const page = "https://www.acme.com/";
+  it("prefers the home-screen icon, made absolute", () => {
+    const html = `<link rel="icon" href="/favicon.ico"><link rel="icon" type="image/png" sizes="32x32" href="/f32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple.png">`;
+    expect(siteIconFrom(html, page)).toBe("https://www.acme.com/apple.png");
+  });
+  it("takes an SVG or large icon when there's no home-screen icon", () => {
+    expect(siteIconFrom(`<link rel="icon" href="/f16.png" sizes="16x16"><link rel="icon" href="https://cdn.acme.com/logo.svg">`, page)).toBe("https://cdn.acme.com/logo.svg");
+    expect(siteIconFrom(`<link href="/f192.png" sizes="192x192" rel="icon">`, page)).toBe("https://www.acme.com/f192.png");
+    expect(siteIconFrom(`<link href="/brand/mark@3x.png" rel="icon" type="image/png">`, page)).toBe("https://www.acme.com/brand/mark@3x.png");
+  });
+  it("skips tiny favicons, mask icons, inline images and plain http", () => {
+    expect(siteIconFrom(`<link rel="shortcut icon" href="/favicon.ico"><link rel="icon" sizes="32x32" href="/f.png">`, page)).toBe("");
+    expect(siteIconFrom(`<link rel="mask-icon" href="/mask.svg"><link rel="icon" href="data:image/svg+xml,abc">`, page)).toBe("");
+    expect(siteIconFrom(`<link rel="apple-touch-icon" href="http://acme.com/a.png">`, page)).toBe("");
   });
 });

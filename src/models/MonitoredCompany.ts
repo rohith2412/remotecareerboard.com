@@ -88,9 +88,11 @@ export interface IMonitoredCompany {
   // Open jobs found on the last successful read, and how many of them may be remote in the US or Canada.
   lastJobCount: number;
   lastRegionJobCount: number;
-  // Its logo, as its job board shows it, and when its website and logo were last looked for.
+  // Its logo (the square icon from its own website, else what its job board shows), when its website and board logo
+  // were last looked for, and when its website's icon was.
   logo: string;
   identityCheckedAt?: Date;
+  iconCheckedAt?: Date;
   // When its jobs were first recorded: jobs already listed then aren't news, so only recent ones are published.
   jobsSyncedAt?: Date;
   // Held by the scheduler run checking it, so overlapping runs never check it twice.
@@ -127,6 +129,7 @@ const MonitoredCompanySchema = new Schema<IMonitoredCompany>(
     lastRegionJobCount: { type: Number, default: 0 },
     logo: { type: String, default: "" },
     identityCheckedAt: { type: Date },
+    iconCheckedAt: { type: Date },
     jobsSyncedAt: { type: Date },
     leaseUntil: { type: Date },
   },

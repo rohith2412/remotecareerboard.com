@@ -164,18 +164,70 @@ export async function findIdentity(company: CompanyRef, deps: Deps = defaultDeps
 // A company is looked up again after this long when nothing was found.
 const RECHECK_MS = 7 * 86_400_000;
 
-type IdentityCompany = CompanyRef & { _id: Types.ObjectId; logo?: string; identityCheckedAt?: Date };
+// The best square icon a homepage declares: its phone home-screen icon (apple-touch-icon, usually 180px), else an SVG
+// or large (96px+) icon, else an icon image of unstated size (often large). Tiny or .ico favicons and Safari's one-colour
+// mask icon are skipped. "" when there's none.
+export function siteIconFrom(html: string, pageUrl: string): string {
+  let best = { url: "", score: 0 };
+  for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+    const attr = (name: string) => tag.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1]?.trim() ?? "";
+    const rel = attr("rel").toLowerCase();
+    const href = attr("href");
+    if (!href || href.startsWith("data:") || rel.includes("mask-icon") || !/(^|\s)(apple-touch-icon(-precomposed)?|icon)(\s|$)/.test(rel)) continue;
+    const size = Math.max(0, ...[...attr("sizes").matchAll(/(\d+)x\d+/gi)].map((m) => Number(m[1])));
+    const svg = /\.svg(\?|$)/i.test(href) || /svg/i.test(attr("type"));
+    const unsized = !size && /\.(png|webp|jpe?g)(\?|$)/i.test(href);
+    const score = rel.includes("apple-touch-icon") ? 1000 + (size || 180) : svg ? 900 : size >= 96 ? size : unsized ? 90 : 0;
+    if (score <= best.score) continue;
+    let url: string;
+    try {
+      url = new URL(href, pageUrl).toString();
+    } catch {
+      continue;
+    }
+    if (url.startsWith("https://") && url.length <= 500) best = { url, score };
+  }
+  return best.url;
+}
+
+// Google's public favicon service: the icon Google already holds for a domain, loaded by the visitor's browser. Used
+// when the company's own site has no usable icon or its robots.txt asks bots to stay out, so we never read the site.
+export const FAVICON_SERVICE = "https://www.google.com/s2/favicons";
+export const faviconFor = (domain: string) => `${FAVICON_SERVICE}?domain=${encodeURIComponent(domain)}&sz=128`;
+
+// Reads the company's homepage once (politely, like every other fetch) for its square icon.
+export async function findSiteIcon(domain: string, deps: Deps = defaultDeps): Promise<string> {
+  const res = await politeFetch(`https://${domain}`, { conditional: false, maxBytes: 2_000_000 }, deps).catch(() => null);
+  if (!res || res.outcome !== "ok" || !res.body) return "";
+  return siteIconFrom(res.body, res.finalUrl || `https://${domain}/`);
+}
+
+type IdentityCompany = CompanyRef & { _id: Types.ObjectId; logo?: string; identityCheckedAt?: Date; iconCheckedAt?: Date };
 
 // Makes sure a monitored company has its website and logo when its job board shows them (or its website can be
 // guessed from its name). Saves what it finds on the company and its open jobs, and returns it.
 export async function ensureIdentity(company: IdentityCompany, deps: Deps = defaultDeps): Promise<{ domain?: string; website?: string; logo?: string }> {
-  if (company.logo && company.domain) return {};
-  if (company.identityCheckedAt && Date.now() - new Date(company.identityCheckedAt).getTime() < RECHECK_MS) return {};
-  const found = await findIdentity(company, deps).catch(() => ({ domain: "", logo: "" }));
+  const due = (at?: Date) => !at || Date.now() - new Date(at).getTime() >= RECHECK_MS;
   const learned: { domain?: string; website?: string; logo?: string } = {};
-  if (found.domain && !company.domain) Object.assign(learned, { domain: found.domain, website: `https://${found.domain}` });
-  if (found.logo && !company.logo) learned.logo = found.logo;
-  await MonitoredCompany.updateOne({ _id: company._id }, { $set: { ...learned, identityCheckedAt: new Date() } });
+  const set: Record<string, unknown> = {};
+  // Website and board logo, until both are known.
+  if (!(company.logo && company.domain) && due(company.identityCheckedAt)) {
+    const found = await findIdentity(company, deps).catch(() => ({ domain: "", logo: "" }));
+    if (found.domain && !company.domain) Object.assign(learned, { domain: found.domain, website: `https://${found.domain}` });
+    if (found.logo && !company.logo) learned.logo = found.logo;
+    set.identityCheckedAt = new Date();
+  }
+  // A square icon beats the board's logo, which is often a wide banner or missing: the website's own, else Google's
+  // copy of it. A fallback icon is looked for again weekly in case the site adds one.
+  const domain = learned.domain || company.domain;
+  const fallback = !company.logo || company.logo.startsWith(FAVICON_SERVICE);
+  if (domain && (!company.iconCheckedAt || (fallback && due(company.iconCheckedAt)))) {
+    const logo = (await findSiteIcon(domain, deps).catch(() => "")) || faviconFor(domain);
+    if (logo !== company.logo) learned.logo = logo;
+    set.iconCheckedAt = new Date();
+  }
+  if (!Object.keys(set).length) return {};
+  await MonitoredCompany.updateOne({ _id: company._id }, { $set: { ...learned, ...set } });
   const jobFields = { ...(learned.domain ? { companyDomain: learned.domain } : {}), ...(learned.logo ? { companyLogo: learned.logo } : {}) };
   if (Object.keys(jobFields).length) await Job.updateMany({ company: company._id, closedAt: null }, { $set: jobFields });
   return learned;
