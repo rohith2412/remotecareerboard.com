@@ -17,12 +17,12 @@ export default async function CompaniesPage() {
   return (
     <>
       <PageHeader crumbs={[{ href: "/jobs", label: "Remote jobs" }]} title="Companies hiring remotely" intro={`${companies.length.toLocaleString("en-US")} companies have remote jobs open to people in the US or Canada right now.`} />
-      <Container className="py-10">
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Container className="py-6 sm:py-10">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {companies.map((c) => (
-            <li key={c.slug}>
-              <Link href={`/companies/${c.slug}`} className="group flex h-full items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
-                <CompanyLogo name={c.name} logo={c.logo} size={48} />
+            <li key={c.slug} className="min-w-0">
+              <Link href={`/companies/${c.slug}`} className="group flex h-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition sm:gap-4 sm:p-5 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
+                <CompanyLogo name={c.name} logo={c.logo} size={44} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-semibold text-slate-900 group-hover:text-brand-700">{c.name}</div>
                   <div className="mt-0.5 text-sm text-slate-500">

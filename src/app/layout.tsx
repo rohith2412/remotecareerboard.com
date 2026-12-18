@@ -39,7 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main className="flex-1">{children}</main>
 
         <footer className="mt-20 bg-slate-950 text-slate-400">
-          <Container wide className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
+          <Container wide className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-1">
               <Logo dark />
               <p className="mt-4 text-sm leading-relaxed">

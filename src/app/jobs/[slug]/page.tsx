@@ -66,8 +66,8 @@ export default async function JobPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([["Remote jobs", "/jobs"], ...(role ? [[role.label, `/remote/${role.slug}`] as [string, string]] : []), [job.title, `/jobs/${job.slug}`]])) }} />
 
       <section className="border-b border-slate-200 bg-white">
-        <Container className="py-8 sm:py-10">
-          <nav className="mb-6 flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
+        <Container className="py-6 sm:py-10">
+          <nav className="mb-4 flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
             <Link href="/jobs" className="hover:text-brand-700">Remote jobs</Link>
             {role && (
               <>
@@ -76,20 +76,26 @@ export default async function JobPage({ params }: Props) {
               </>
             )}
           </nav>
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-            <CompanyLogo name={job.companyName} logo={job.companyLogo} size={72} />
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+            {/* A phone shows a small logo beside the company's name instead of a big one above it. */}
+            <div className="hidden shrink-0 sm:block">
+              <CompanyLogo name={job.companyName} logo={job.companyLogo} size={72} />
+            </div>
             <div className="min-w-0 flex-1">
-              <Link href={`/companies/${job.companySlug}`} className="font-semibold text-brand-700 hover:text-brand-800">
+              <Link href={`/companies/${job.companySlug}`} className="inline-flex items-center gap-2.5 font-semibold text-brand-700 hover:text-brand-800">
+                <span className="shrink-0 sm:hidden">
+                  <CompanyLogo name={job.companyName} logo={job.companyLogo} size={32} />
+                </span>
                 {job.companyName}
               </Link>
-              <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{job.title}</h1>
-              <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 font-medium text-slate-700"><PinIcon className="h-3.5 w-3.5 text-slate-500" />{job.locationLabel}</span>
-                {pay && <span className="rounded-lg bg-brand-50 px-3 py-1.5 font-semibold text-brand-800">{pay}{job.salaryCurrency === "CAD" ? " CAD" : ""}</span>}
-                {zones && <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-3 py-1.5 font-medium text-sky-800"><ClockIcon className="h-3.5 w-3.5" />{zones}</span>}
-                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-600">{levelLabel(job.level)}</span>
-                <span className="rounded-lg px-3 py-1.5 text-slate-500">Posted {postedAgo(job.postedAt).toLowerCase()}</span>
+              <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:mt-1 sm:text-4xl">{job.title}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px] sm:mt-4 sm:gap-2 sm:text-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 font-medium text-slate-700 sm:px-3 sm:py-1.5"><PinIcon className="h-3.5 w-3.5 text-slate-500" />{job.locationLabel}</span>
+                {pay && <span className="rounded-lg bg-brand-50 px-2.5 py-1 font-semibold text-brand-800 sm:px-3 sm:py-1.5">{pay}{job.salaryCurrency === "CAD" ? " CAD" : ""}</span>}
+                {zones && <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 font-medium text-sky-800 sm:px-3 sm:py-1.5"><ClockIcon className="h-3.5 w-3.5" />{zones}</span>}
+                <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600 sm:px-3 sm:py-1.5">{levelLabel(job.level)}</span>
               </div>
+              <p className="mt-2.5 text-[13px] text-slate-500 sm:mt-3 sm:text-sm">Posted {postedAgo(job.postedAt).toLowerCase()}</p>
             </div>
             <div className="flex w-full shrink-0 flex-col gap-2 sm:w-52">
               {apply}
@@ -99,14 +105,15 @@ export default async function JobPage({ params }: Props) {
         </Container>
       </section>
 
-      <Container className="grid gap-8 py-10 lg:grid-cols-[1fr_320px]">
-        <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 sm:p-9">
-          <h2 className="mb-5 text-xl font-bold text-slate-900">About the role</h2>
+      <Container className="grid grid-cols-1 gap-6 py-6 sm:gap-8 sm:py-10 lg:grid-cols-[1fr_320px]">
+        {/* Edge to edge on a phone, so the text gets the whole width. */}
+        <div className="-mx-4 min-w-0 border-y border-slate-200 bg-white px-4 py-6 sm:mx-0 sm:rounded-2xl sm:border sm:p-9">
+          <h2 className="mb-4 text-lg font-bold text-slate-900 sm:mb-5 sm:text-xl">About the role</h2>
           {job.description ? <Description text={job.description} /> : <p className="text-slate-600">The full description is on {job.companyName}&apos;s site.</p>}
           <div className="mt-8 border-t border-slate-100 pt-6 sm:max-w-xs">{apply}</div>
         </div>
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
             <h2 className="mb-5 font-bold text-slate-900">Job details</h2>
             <dl className="space-y-4">
               <Fact icon={<LaptopIcon />} label="Work from">{where}</Fact>
@@ -117,7 +124,7 @@ export default async function JobPage({ params }: Props) {
               {job.department && <Fact icon={<TeamIcon />} label="Team">{job.department}</Fact>}
             </dl>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <CompanyLogo name={job.companyName} logo={job.companyLogo} size={44} />
               <div>
@@ -137,7 +144,7 @@ export default async function JobPage({ params }: Props) {
 
       {related.length > 0 && (
         <Container className="pb-4">
-          <h2 className="mb-5 text-2xl font-bold tracking-tight text-slate-900">Similar remote jobs</h2>
+          <h2 className="mb-4 text-xl font-bold tracking-tight text-slate-900 sm:mb-5 sm:text-2xl">Similar remote jobs</h2>
           <JobList jobs={related} />
         </Container>
       )}

@@ -30,9 +30,9 @@ export function Logo({ dark = false }: { dark?: boolean }) {
 
 export function SectionHeading({ title, sub, href, linkLabel }: { title: string; sub?: string; href?: string; linkLabel?: string }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-4">
+    <div className="mb-4 flex items-end justify-between gap-4 sm:mb-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h2>
         {sub && <p className="mt-1.5 text-slate-500">{sub}</p>}
       </div>
       {href && (
@@ -58,7 +58,7 @@ export function PageHeader({ crumbs, title, intro, children }: { crumbs?: { href
   return (
     <section className="relative overflow-hidden border-b border-slate-200 bg-white">
       <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
-      <Container className="relative py-10 sm:py-14">
+      <Container className="relative py-7 sm:py-14">
         {crumbs && (
           <nav className="mb-3 flex flex-wrap items-center gap-1.5 text-sm text-slate-500" aria-label="Breadcrumb">
             {crumbs.map((c, i) => (
@@ -69,8 +69,8 @@ export function PageHeader({ crumbs, title, intro, children }: { crumbs?: { href
             ))}
           </nav>
         )}
-        <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
-        {intro && <p className="mt-3 max-w-2xl text-lg leading-relaxed text-slate-600">{intro}</p>}
+        <h1 className="max-w-3xl text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
+        {intro && <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-slate-600 sm:mt-3 sm:text-lg">{intro}</p>}
         {children}
       </Container>
     </section>

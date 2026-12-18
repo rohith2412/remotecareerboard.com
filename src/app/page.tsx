@@ -129,7 +129,7 @@ export default async function Home() {
         <section className="border-y border-slate-200 bg-white py-16">
           <Container>
             <SectionHeading title="Browse by category" sub="Remote roles across every kind of work." />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {roles.map((r) => (
                 <SpotlightCard key={r.slug} theme="light" spotlightColor="rgba(30, 144, 255, 0.5)" spotlightSize={220} className="group rounded-2xl! p-5! transition hover:-translate-y-0.5">
                   <Link href={`/remote/${r.slug}`} className="font-semibold text-slate-900 after:absolute after:inset-0 after:z-[2] group-hover:text-brand-700">
@@ -147,7 +147,7 @@ export default async function Home() {
       <section className="py-16">
         <Container>
           <SectionHeading title="Find jobs by location and time zone" sub="Every job says which country, states, provinces and hours it works with." />
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[
               { href: "/remote/usa", title: "Remote jobs in the USA", count: counts.countries.US ?? 0, flag: <FlagUS className="h-6 w-9" /> },
               { href: "/remote/canada", title: "Remote jobs in Canada", count: counts.countries.CA ?? 0, flag: <FlagCA className="h-6 w-9" /> },

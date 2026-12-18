@@ -42,12 +42,12 @@ export async function LandingView({ landing }: { landing: Landing | null }) {
     : [];
 
   const query = new URLSearchParams(Object.entries(landing.filter).filter(([k, v]) => v !== undefined && k !== "tzStrict").map(([k, v]) => [k, String(v)])).toString();
-  const chip = "rounded-full px-3 py-1 text-sm font-medium";
+  const chip = "rounded-full px-2.5 py-1 text-[13px] font-medium sm:px-3 sm:text-sm";
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([["Remote jobs", "/jobs"], [landing.h1, landing.path]])) }} />
       <PageHeader crumbs={[{ href: "/jobs", label: "Remote jobs" }]} title={landing.h1} intro={landing.intro}>
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mt-4 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-2">
           <li className={`${chip} bg-brand-600 text-white`}>{total.toLocaleString("en-US")} open jobs</li>
           {counts.withSalary > 0 && <li className={`${chip} bg-brand-50 text-brand-800`}>{counts.withSalary} with salary</li>}
           {counts.countries.US ? <li className={`${chip} bg-slate-100 text-slate-700`}>{counts.countries.US} open to the US</li> : null}
@@ -55,7 +55,7 @@ export async function LandingView({ landing }: { landing: Landing | null }) {
           {landing.kind !== "tz" && zones.length > 0 && <li className={`${chip} bg-sky-50 text-sky-800`}>Time zones named: {zones.join(", ")}</li>}
         </ul>
       </PageHeader>
-      <Container className="py-10">
+      <Container className="py-6 sm:py-10">
         <JobList jobs={jobs} />
         <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-center sm:flex-row sm:justify-between sm:text-left">
           <p className="text-slate-600">

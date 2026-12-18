@@ -7,7 +7,7 @@ export function LinkGrid({ title, links }: { title: string; links: { href: strin
   return (
     <section className="mt-14">
       <h2 className="mb-4 text-xl font-bold text-slate-900">{title}</h2>
-      <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {links.map((l) => (
           <li key={l.href}>
             <Link href={l.href} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-brand-300 hover:text-brand-700 hover:shadow-sm">

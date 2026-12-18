@@ -19,7 +19,7 @@ export default function AboutPage() {
     <>
       <PageHeader title={`About ${SITE_NAME}`} intro="Remote jobs you can actually take from the US or Canada, without the reposts, scams and expired listings." />
       <Container className="py-12">
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {STEPS.map(([title, text], i) => (
             <div key={title} className="rounded-2xl border border-slate-200 bg-white p-6">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 font-bold text-white">{i + 1}</span>
