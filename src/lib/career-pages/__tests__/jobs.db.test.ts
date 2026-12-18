@@ -35,7 +35,10 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
     8: "&lt;p&gt;Remote in the US.&lt;/p&gt;",
     10: "&lt;p&gt;Remote in the US.&lt;/p&gt;",
     11: "&lt;p&gt;Remote in the US.&lt;/p&gt;",
+    12: "&lt;p&gt;Remote in the US.&lt;/p&gt;",
   };
+  // Description reads the board refuses ("slow down").
+  const busy = new Set<number>();
 
   beforeAll(async () => {
     const db = new URL(process.env.MONGODB_URI!).pathname.replace(/^\//, "");
@@ -50,7 +53,7 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
     companyId = String(c._id);
     const { deps } = fakeDeps({
       [`https://boards-api.greenhouse.io/v1/boards/${TOKEN}/jobs`]: () => json({ jobs: listed }),
-      ...Object.fromEntries(Object.entries(descriptions).map(([id, html]) => [`https://boards-api.greenhouse.io/v1/boards/${TOKEN}/jobs/${id}`, () => json({ content: html })])),
+      ...Object.fromEntries(Object.entries(descriptions).map(([id, html]) => [`https://boards-api.greenhouse.io/v1/boards/${TOKEN}/jobs/${id}`, () => (busy.has(Number(id)) ? new Response("slow down", { status: 429 }) : json({ content: html }))])),
     });
     check = async () => {
       const r = await checkCompany(companyId, { trigger: "manual", logos: false }, deps);
@@ -161,5 +164,16 @@ describe.skipIf(!enabled)("tracking and publishing remote jobs in the demo datab
     expect(late.published).toBe(0);
     expect(await check()).toMatchObject({ published: 1 });
     expect(await page(8)).toMatchObject({ roles: ["data-analyst"], countries: ["US"] });
+  });
+
+  it("keeps a job queued, unpublished, while its description can't be read", async () => {
+    busy.add(12);
+    listed = [...listed, gh(12, "Product Manager", "Remote - US", 0)];
+    expect(await check()).toMatchObject({ newJobs: 1, published: 0 });
+    expect(await tracked(12)).toMatchObject({ publication: "queued" });
+    expect(await page(12)).toBeNull();
+    busy.delete(12);
+    expect(await check()).toMatchObject({ published: 1 });
+    expect((await page(12))?.description).toContain("Remote in the US");
   });
 });

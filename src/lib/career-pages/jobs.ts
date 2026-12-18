@@ -256,6 +256,7 @@ export async function publishQueued(opts: PublishOptions): Promise<PublishCounts
   );
   const ios = new Map<string, ReturnType<typeof makeIo>>();
   const identified = new Set<string>();
+  const unreadable = new Set<string>();
 
   for (const q of queued) {
     if (budget <= 0 || (opts.deadline && Date.now() > opts.deadline)) break;
@@ -288,11 +289,29 @@ export async function publishQueued(opts: PublishOptions): Promise<PublishCounts
       salary: q.salary,
     };
     const reader = READERS[company.careerPageType];
-    if (reader?.describe && company.atsToken && (!job.description || !job.locations.length)) {
-      const key = String(company._id);
-      if (!ios.has(key)) ios.set(key, makeIo(deps));
-      const more = await reader.describe(job, company.atsToken, ios.get(key)!).catch(() => ({}));
-      Object.assign(job, more);
+    const key = String(company._id);
+    const canDescribe = Boolean(reader?.describe && company.atsToken);
+    if (canDescribe && (!job.description || !job.locations.length)) {
+      // A board that just refused a read (often "slow down") isn't asked again this run.
+      const more = unreadable.has(key)
+        ? null
+        : await (async () => {
+            if (!ios.has(key)) ios.set(key, makeIo(deps));
+            return reader!.describe!(job, company.atsToken!, ios.get(key)!).catch(() => null);
+          })();
+      if (more) Object.assign(job, more);
+      else unreadable.add(key);
+    }
+    // Google drops job postings without a description, so none is published without one: a board that can be asked
+    // again keeps the job queued for a later run (the queue lets go of it after QUEUE_DAYS); one that can't is skipped.
+    if (!job.description.trim()) {
+      if (canDescribe) {
+        await TrackedJob.updateOne({ _id: q._id }, { $set: { publication: "queued" } });
+        counts.reasons["description not read yet"] = (counts.reasons["description not read yet"] ?? 0) + 1;
+      } else {
+        await skip("no description");
+      }
+      continue;
     }
     const verdict = classifyRemote({ title: job.title, locations: job.locations, remote: job.remote, description: job.description, salary: job.salary });
     if (verdict.status !== "remote") {
