@@ -8,8 +8,9 @@ import { SaveButton } from "@/components/SaveButton";
 import { BadgeIcon, ClockIcon, DollarIcon, LaptopIcon, LevelIcon, PinIcon, SunsetIcon, TeamIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { getJob, relatedJobs } from "@/lib/data";
-import { jobPostingJsonLd, jobSeoDescription, jobSeoTitle, jsonLdString, levelLabel, postedAgo, regionNames, salaryLabel, timeZoneLabel } from "@/lib/job-seo";
+import { jobPostingJsonLd, jobSeoDescription, jobSeoTitle, jobShareTitle, jsonLdString, levelLabel, postedAgo, regionNames, salaryLabel, timeZoneLabel } from "@/lib/job-seo";
 import { ROLE_BY_SLUG } from "@/lib/roles";
+import { breadcrumbJsonLd } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: jobSeoTitle(job),
     description: jobSeoDescription(job),
     alternates: { canonical: `/jobs/${job.slug}` },
-    openGraph: { title: jobSeoTitle(job), description: jobSeoDescription(job), type: "website" },
+    openGraph: { title: jobShareTitle(job), description: jobSeoDescription(job), type: "website", siteName: "Remote Career Board" },
   };
 }
 
@@ -62,6 +63,7 @@ export default async function JobPage({ params }: Props) {
   return (
     <article>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(jobPostingJsonLd(job)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([["Remote jobs", "/jobs"], ...(role ? [[role.label, `/remote/${role.slug}`] as [string, string]] : []), [job.title, `/jobs/${job.slug}`]])) }} />
 
       <section className="border-b border-slate-200 bg-white">
         <Container className="py-8 sm:py-10">

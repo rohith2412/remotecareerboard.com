@@ -7,7 +7,8 @@ import { Container } from "@/components/ui";
 import { getCompany } from "@/lib/data";
 import { TZ_NAMES } from "@/lib/landings";
 import type { TimeZone } from "@/lib/remote";
-import { MIN_INDEXABLE_JOBS } from "@/lib/site";
+import { jsonLdString } from "@/lib/job-seo";
+import { breadcrumbJsonLd, fitTitle, MIN_INDEXABLE_JOBS } from "@/lib/site";
 import { clipWords } from "@/lib/text";
 
 export const revalidate = 3600;
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!c) return { title: "Not found", robots: { index: false } };
   const examples = c.jobList.slice(0, 2).map((j) => j.title).join(", ");
   return {
-    title: `${c.name} Remote Jobs: ${c.jobs} Open ${c.jobs === 1 ? "Role" : "Roles"} (US & Canada)`,
+    title: fitTitle(`${c.name} Remote Jobs: ${c.jobs} Open ${c.jobs === 1 ? "Role" : "Roles"}`, `${c.name} Remote Jobs (${c.jobs} Open)`, `${c.name} Remote Jobs`),
     description: clipWords(`${c.name} has ${c.jobs} remote ${c.jobs === 1 ? "job" : "jobs"} open to people in the US and Canada, including ${examples}. See pay, time zones and where you can work from.`, 158),
     alternates: { canonical: `/companies/${c.slug}` },
     ...(c.jobs < MIN_INDEXABLE_JOBS ? { robots: { index: false, follow: true } } : {}),
@@ -38,6 +39,7 @@ export default async function CompanyPage({ params }: Props) {
   const zones = [...new Set(c.jobList.flatMap((j) => j.timeZones).filter((z) => z !== "any"))] as TimeZone[];
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([["Companies", "/companies"], [c.name, `/companies/${c.slug}`]])) }} />
       <section className="relative overflow-hidden border-b border-slate-200 bg-white">
         <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-brand-100/60 blur-3xl" />
         <Container className="relative py-10 sm:py-14">

@@ -7,7 +7,7 @@ import { listCompanies } from "@/lib/data";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Companies Hiring Remotely in the US & Canada",
+  title: "Remote Companies in the US & Canada",
   description: "Companies with remote jobs open to people in the US and Canada right now, and how many roles each has open.",
   alternates: { canonical: "/companies" },
 };
@@ -16,7 +16,7 @@ export default async function CompaniesPage() {
   const companies = await listCompanies();
   return (
     <>
-      <PageHeader crumbs={[{ href: "/", label: "Home" }]} title="Companies hiring remotely" intro={`${companies.length.toLocaleString("en-US")} companies have remote jobs open to people in the US or Canada right now.`} />
+      <PageHeader crumbs={[{ href: "/jobs", label: "Remote jobs" }]} title="Companies hiring remotely" intro={`${companies.length.toLocaleString("en-US")} companies have remote jobs open to people in the US or Canada right now.`} />
       <Container className="py-10">
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {companies.map((c) => (

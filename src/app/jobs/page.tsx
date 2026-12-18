@@ -5,6 +5,21 @@ import { JobGrid } from "@/components/JobCard";
 import { Pagination } from "@/components/Pagination";
 import { PAGE_SIZE, searchJobs } from "@/lib/data";
 import { parseFilters } from "@/lib/filters";
+import { jsonLdString } from "@/lib/job-seo";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+
+// Who the site is and how to search it, for search engines (the site name and logo in results, and a search box).
+const SITE_JSON_LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: "remotecareerboard.com",
+    url: `${SITE_URL}/`,
+    potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/jobs?q={search_term_string}` }, "query-input": "required name=search_term_string" },
+  },
+  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg` },
+];
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -27,6 +42,7 @@ export default async function JobsPage({ searchParams }: Props) {
   const active = Object.keys(params).filter((k) => k !== "page").length;
   return (
     <div className="mx-auto w-full max-w-[1320px] px-4 py-8 sm:px-6 lg:py-10">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(SITE_JSON_LD) }} />
       <div className="grid gap-6 lg:grid-cols-[300px_1fr] lg:gap-8">
         <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:rounded-2xl">
           <details className="group lg:hidden">

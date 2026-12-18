@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME}: ${SITE_TAGLINE}`, template: `%s | ${SITE_NAME}` },
   description: "Remote jobs you can do from the US or Canada, read straight from company career pages and updated every hour. Filter by country, time zone, role, level and salary.",
   openGraph: { siteName: SITE_NAME, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 const FOOTER_ROLES = [

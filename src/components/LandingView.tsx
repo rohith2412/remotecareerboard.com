@@ -9,14 +9,16 @@ import { facetCounts, searchJobs } from "@/lib/data";
 import { COUNTRY_PAGES, TZ_NAMES, type Landing } from "@/lib/landings";
 import { TIME_ZONES } from "@/lib/remote";
 import { ROLE_BY_SLUG } from "@/lib/roles";
-import { MIN_INDEXABLE_JOBS } from "@/lib/site";
+import { jsonLdString } from "@/lib/job-seo";
+import { clipWords } from "@/lib/text";
+import { breadcrumbJsonLd, fitTitle, MIN_INDEXABLE_JOBS } from "@/lib/site";
 
 export async function landingMetadata(landing: Landing | null): Promise<Metadata> {
   if (!landing) return { title: "Not found", robots: { index: false } };
   const { total } = await searchJobs(landing.filter, 1, 1);
   return {
-    title: total ? `${landing.title}: ${total.toLocaleString("en-US")} Open` : landing.title,
-    description: landing.description,
+    title: total ? fitTitle(`${landing.title}: ${total.toLocaleString("en-US")} Open`, landing.title) : fitTitle(landing.title),
+    description: clipWords(landing.description, 158),
     alternates: { canonical: landing.path },
     // Too few jobs to be worth a search result: kept out of the index (and the sitemap) until it has more.
     ...(total < MIN_INDEXABLE_JOBS ? { robots: { index: false, follow: true } } : {}),
@@ -43,7 +45,8 @@ export async function LandingView({ landing }: { landing: Landing | null }) {
   const chip = "rounded-full px-3 py-1 text-sm font-medium";
   return (
     <>
-      <PageHeader crumbs={[{ href: "/", label: "Home" }, { href: "/jobs", label: "Remote jobs" }]} title={landing.h1} intro={landing.intro}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbJsonLd([["Remote jobs", "/jobs"], [landing.h1, landing.path]])) }} />
+      <PageHeader crumbs={[{ href: "/jobs", label: "Remote jobs" }]} title={landing.h1} intro={landing.intro}>
         <ul className="mt-6 flex flex-wrap gap-2">
           <li className={`${chip} bg-brand-600 text-white`}>{total.toLocaleString("en-US")} open jobs</li>
           {counts.withSalary > 0 && <li className={`${chip} bg-brand-50 text-brand-800`}>{counts.withSalary} with salary</li>}

@@ -3,7 +3,7 @@ import type { FullJob, JobCard } from "./data";
 import { TZ_NAMES } from "./landings";
 import { CA_PROVINCES, US_STATES, type TimeZone } from "./remote";
 import { LEVELS } from "./roles";
-import { SITE_URL } from "./site";
+import { fitTitle, SITE_URL } from "./site";
 import { clipWords } from "./text";
 
 const DAY = 86_400_000;
@@ -66,7 +66,12 @@ function whereShort(countries: string[]) {
 }
 
 // "Senior Backend Engineer – Remote (US) at Acme": what people search, and true to the job.
+// Most descriptive wording that fits Google's ~60 characters (see fitTitle); the full wording for share cards.
 export function jobSeoTitle(job: Pick<JobCard, "title" | "companyName" | "countries">) {
+  const t = bareTitle(job);
+  return fitTitle(`${t} – Remote (${whereShort(job.countries)}) at ${job.companyName}`, `Remote ${t} at ${job.companyName}`, `${t} at ${job.companyName} (Remote)`, `${t} – Remote`, t);
+}
+export function jobShareTitle(job: Pick<JobCard, "title" | "companyName" | "countries">) {
   return `${bareTitle(job)} – Remote (${whereShort(job.countries)}) at ${job.companyName}`;
 }
 
