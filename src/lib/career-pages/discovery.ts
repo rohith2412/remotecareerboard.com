@@ -143,19 +143,24 @@ export async function refreshCandidates(deps: Deps = defaultDeps, now = new Date
 
 export type VerifyReport = { checked: number; added: number; names: string[]; tooFew: number; unreadable: number; exists: number; deferred: number; activeCompanies: number };
 
-// Answers that mean "not now" rather than "no": the board goes back in line, and its system is left alone for the
-// rest of the run.
+// Answers that mean "not now" rather than "no": the board waits a day before it's tried again (so the few that always
+// say it can't hold up the rest), and after a few of them its system is left alone for the rest of the run.
 const NOT_NOW = new Set(["rate_limited", "blocked", "robots_unavailable", "timeout", "network_error", "server_error"]);
+const RETRY_AFTER_MS = DAY;
+const NOT_NOW_PER_TYPE = 3;
+// Every company's Workday board sits behind one bot check, so one refusal speaks for all of them: no other Workday
+// board is tried until the refused one may be.
+const SHARED_LIMIT_TYPE = "workday";
 
-async function claimNext(now: Date, skipTypes: Set<string>, keys?: RegExp, skipIds: unknown[] = []) {
+async function claimNext(now: Date, skipTypes: Set<string>, keys?: RegExp) {
   const recheckBefore = new Date(now.getTime() - RECHECK_DAYS * DAY);
   return (await DiscoveredBoard.findOneAndUpdate(
     {
       ...(skipTypes.size ? { type: { $nin: [...skipTypes] } } : {}),
       ...(keys ? { key: { $regex: keys } } : {}),
-      ...(skipIds.length ? { _id: { $nin: skipIds } } : {}),
       $or: [
-        { status: "candidate" },
+        // Also matches boards with no retryAfter.
+        { status: "candidate", $or: [{ retryAfter: null }, { retryAfter: { $lte: now } }] },
         { status: { $in: ["too_few", "unreadable"] }, checkedAt: { $lt: recheckBefore } },
         // A check that crashed an hour ago.
         { status: "checking", checkedAt: { $lt: new Date(now.getTime() - 3_600_000) } },
@@ -176,12 +181,14 @@ export async function verifyCandidates(opts: { budgetMs: number; concurrency?: n
   const report: VerifyReport = { checked: 0, added: 0, names: [], tooFew: 0, unreadable: 0, exists: 0, deferred: 0, activeCompanies: 0 };
   report.activeCompanies = await MonitoredCompany.countDocuments({ status: "active" });
 
+  const now = opts.now ?? new Date();
   const skipTypes = new Set<string>();
-  // Boards put off during this run: never asked again until a later run.
-  const skipIds: unknown[] = [];
+  const notNow = new Map<string, number>();
+  const refused = { type: SHARED_LIMIT_TYPE, status: "candidate", retryAfter: { $gt: now }, ...(opts.keys ? { key: { $regex: opts.keys } } : {}) };
+  if (await DiscoveredBoard.exists(refused)) skipTypes.add(SHARED_LIMIT_TYPE);
   async function worker() {
     while (Date.now() - started < opts.budgetMs && report.activeCompanies < DISCOVERY_TARGET) {
-      const board = await claimNext(opts.now ?? new Date(), skipTypes, opts.keys, skipIds);
+      const board = await claimNext(now, skipTypes, opts.keys);
       if (!board) return;
       report.checked++;
       const settle = (set: Record<string, unknown>) => DiscoveredBoard.updateOne({ _id: board._id }, { $set: set });
@@ -229,16 +236,19 @@ export async function verifyCandidates(opts: { budgetMs: number; concurrency?: n
       const x = await extractJobs({ ...v, scrapingMethod: "auto", etag: "", lastModified: "", contentHash: "" }, deps);
       if (NOT_NOW.has(x.outcome)) {
         // A job board's limit applies to every company on it; a company's own site only to itself.
-        if (board.type !== "directory") skipTypes.add(board.type);
-        skipIds.push(board._id);
+        if (board.type !== "directory") {
+          const times = (notNow.get(board.type) ?? 0) + 1;
+          notNow.set(board.type, times);
+          if (times >= NOT_NOW_PER_TYPE || board.type === SHARED_LIMIT_TYPE) skipTypes.add(board.type);
+        }
         // A company's own site that blocks bots stays alone until the next recheck, weeks away; a busy one waits
-        // for the next run.
+        // a day.
         if (board.type === "directory" && x.outcome === "blocked") {
           await settle({ status: "unreadable", note: "The site blocks automated visitors." });
           report.unreadable++;
           continue;
         }
-        await settle({ status: "candidate", note: `Not now: ${x.outcome}` });
+        await settle({ status: "candidate", note: `Not now: ${x.outcome}`, retryAfter: new Date(now.getTime() + RETRY_AFTER_MS) });
         report.deferred++;
         continue;
       }

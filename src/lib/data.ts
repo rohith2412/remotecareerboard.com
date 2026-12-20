@@ -185,7 +185,7 @@ export const getCompany = cache(async (slug: string): Promise<(CompanySummary & 
 
 // ---- Sitemap ----
 
-export const SITEMAP_CHUNK = 40_000;
+export const SITEMAP_CHUNK = 22_000;
 
 export async function openJobCount() {
   await connectDB();

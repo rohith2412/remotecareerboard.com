@@ -1,6 +1,6 @@
-// The sitemap. While there are at most 40,000 open jobs, /sitemap.xml itself lists every page and job (one file, the
+// The sitemap. While it fits in one response, /sitemap.xml itself lists every page and job (one file, the
 // one submitted to Search Console). Past that it becomes an index naming the files: one for the site's pages, list
-// pages and companies, and one per 40,000 open jobs (/sitemaps/pages.xml, /sitemaps/jobs-<n>.xml, which are always
+// pages and companies, and one per 22,000 open jobs (/sitemaps/pages.xml, /sitemaps/jobs-<n>.xml, which are always
 // served). List pages and companies with too few jobs are left out (their pages say noindex), and closed jobs leave
 // as soon as they close.
 import { countJobs, listCompanies, openJobCount, SITEMAP_CHUNK, sitemapJobs } from "./data";
@@ -30,8 +30,9 @@ export async function sitemapIndex() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>`;
 }
 
-// Google reads at most 50,000 links from one sitemap file.
-const MAX_LINKS = 50_000;
+// Vercel refuses a response over 4.5 MB, which is reached well before Google's 50,000 links. At about 150 bytes a
+// link this stays under 4 MB.
+export const MAX_LINKS = 26_000;
 
 // /sitemap.xml: everything in one file while it fits, else the index of files.
 export async function sitemapXml() {
@@ -54,6 +55,7 @@ export async function pageEntries(): Promise<Entry[]> {
   ];
 }
 
+// No changefreq or priority: Google ignores both, and on every job they're a quarter of the file.
 export async function jobEntries(chunk: number): Promise<Entry[]> {
-  return (await sitemapJobs(chunk)).map((j) => ({ url: `${SITE_URL}/jobs/${j.slug}`, lastModified: j.lastModified, changeFrequency: "weekly", priority: 0.7 }));
+  return (await sitemapJobs(chunk)).map((j) => ({ url: `${SITE_URL}/jobs/${j.slug}`, lastModified: j.lastModified }));
 }

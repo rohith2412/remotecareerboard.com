@@ -56,11 +56,41 @@ describe.skipIf(!enabled)("finding companies in the demo database", () => {
     const { DiscoveredBoard } = await import("@/models/DiscoveredBoard");
     const { MonitoredCompany } = await import("@/models/MonitoredCompany");
     const status = Object.fromEntries(((await DiscoveredBoard.find({ key: { $regex: RUN } }).lean()) as unknown as { token: string; status: string }[]).map((b) => [b.token.replace(RUN, ""), b.status]));
-    // A board that said "slow down" waits for a later run, and its system is left alone for the rest of this one.
+    // A board that said "slow down" goes back in line, to be tried again a day later.
     expect(status).toEqual({ big: "added", small: "too_few", gone: "unreadable", dupe: "exists", busy: "candidate" });
     expect(await MonitoredCompany.findOne({ name: `Big ${RUN}` }).lean()).toMatchObject({ source: "discovered", careerPageType: "greenhouse", status: "active" });
 
-    // The next run tries the waiting board again; then nothing is left.
-    expect((await verifyCandidates({ budgetMs: 5_000, deps })).deferred).toBe(1);
+    // Not before a day has passed, so it can't hold up the boards behind it; then it's tried again.
+    const keys = new RegExp(RUN);
+    expect((await verifyCandidates({ budgetMs: 5_000, deps, keys })).checked).toBe(0);
+    expect((await verifyCandidates({ budgetMs: 5_000, deps, keys, now: new Date(Date.now() + 25 * 3_600_000) })).deferred).toBe(1);
+  });
+
+  it("keeps reading a system's other boards after one refuses, but leaves every Workday board alone for a day", async () => {
+    clearRobotsCache();
+    resetHostSpacing();
+    const { DiscoveredBoard } = await import("@/models/DiscoveredBoard");
+    const { verifyCandidates } = await import("../discovery");
+    const keys = new RegExp(`(wa|wb|no|yes)${RUN}`);
+    await DiscoveredBoard.insertMany([
+      ...["wa", "wb"].map((t, i) => ({ key: `workday:${t}${RUN}.wd1/jobs`, type: "workday", token: `${t}${RUN}.wd1/Jobs`, name: `${t} ${RUN}`, source: "test", regionHits: 20 - i })),
+      ...["no", "yes"].map((t, i) => ({ key: `greenhouse:${t}${RUN}`, type: "greenhouse", token: `${t}${RUN}`, name: `${t} ${RUN}`, source: "test", regionHits: 10 - i })),
+    ]);
+    const refuse = () => json({ error: "slow down" }, { status: 429 });
+    const workday = (t: string) => `https://${t}${RUN}.wd1.myworkdayjobs.com/wday/cxs/${t}${RUN}/Jobs/jobs`;
+    const greenhouse = (t: string) => `https://boards-api.greenhouse.io/v1/boards/${t}${RUN}/jobs`;
+    const { deps, calls } = fakeDeps({
+      [workday("wa")]: refuse,
+      [workday("wb")]: refuse,
+      [greenhouse("no")]: refuse,
+      [greenhouse("yes")]: () => json({ jobs: [job(9, "Remote - US")] }),
+    });
+    const asked = () => calls.filter((c) => c.url.endsWith("/Jobs/jobs")).length;
+    expect(await verifyCandidates({ budgetMs: 5_000, concurrency: 1, deps, keys })).toMatchObject({ added: 1, deferred: 2 });
+    expect(asked()).toBe(1);
+    await verifyCandidates({ budgetMs: 5_000, concurrency: 1, deps, keys });
+    expect(asked()).toBe(1);
+    await verifyCandidates({ budgetMs: 5_000, concurrency: 1, deps, keys, now: new Date(Date.now() + 25 * 3_600_000) });
+    expect(asked()).toBe(2);
   });
 });

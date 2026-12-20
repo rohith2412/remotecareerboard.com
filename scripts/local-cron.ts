@@ -13,11 +13,9 @@ import { firewallKey, KEY_HEADER } from "../src/lib/firewall/key";
 
 const SITE = "https://remotecareerboard.com";
 const LOCK = join(tmpdir(), "remotecareerboard-local-cron.lock");
-const DISCOVERED_AT = join(homedir(), ".remotecareerboard-discovered-at");
 // Page refreshes the live site didn't take (no internet, the site down), sent again with the next run, so a closed
 // job's page never stays up.
 const UNSENT = join(homedir(), ".remotecareerboard-unsent-refreshes.json");
-const DAY = 86_400_000;
 
 // Search engine pings and links are for the live site.
 process.env.VERCEL_ENV = "production";
@@ -69,12 +67,11 @@ async function main() {
     const problems: string[] = [];
     let newJobs = 0;
     let companiesAdded = 0;
-    const lastSearch = existsSync(DISCOVERED_AT) ? Number(readFileSync(DISCOVERED_AT, "utf8")) : 0;
-    const search = Date.now() - lastSearch > DAY - 3_600_000;
     const totals = { checked: 0, published: 0, closed: 0, filled: 0, indexNow: 0, google: 0, errors: 0 };
-    // Rounds of checks until nothing is due (a round ends after 10 minutes).
+    // Rounds of checks until nothing is due (a round ends after 10 minutes). The first also looks at companies found
+    // and waiting, for up to 2 minutes; with none waiting that takes no time, and the lists are read once a day.
     for (let round = 0; round < 12; round++) {
-      const r = await runDueChecks({ budgetMs: 600_000, discoverMs: search && round === 0 ? 120_000 : 0, publishGraceMs: 120_000, concurrency: 8 });
+      const r = await runDueChecks({ budgetMs: 600_000, discoverMs: round === 0 ? 120_000 : 0, publishGraceMs: 120_000, concurrency: 8 });
       totals.checked += r.checked;
       totals.published += r.published;
       totals.closed += r.closedJobs;
@@ -86,7 +83,6 @@ async function main() {
       companiesAdded += r.discovered?.added ?? 0;
       for (const e of r.errors) problems.push(`${e.company}: ${e.error}`);
       for (const e of r.errors.slice(0, 5)) console.log(`${stamp()}   error ${e.company}: ${e.error}`);
-      if (round === 0 && search) writeFileSync(DISCOVERED_AT, String(Date.now()));
       if (!r.stillDue) break;
     }
     const leftover: string[] = existsSync(UNSENT) ? JSON.parse(readFileSync(UNSENT, "utf8")) : [];
@@ -99,7 +95,7 @@ async function main() {
       writeFileSync(UNSENT, JSON.stringify(paths));
       console.log(`${stamp()}   ${(e as Error).message}; ${paths.length} page refreshes kept for the next run`);
     }
-    console.log(`${stamp()} done ${JSON.stringify({ ...totals, refreshed, searchedForCompanies: search })}`);
+    console.log(`${stamp()} done ${JSON.stringify({ ...totals, refreshed, companiesAdded })}`);
     // A record for the admin page's list of runs.
     await recordRun({ source: "mac", startedAt, checked: totals.checked, newJobs, closedJobs: totals.closed, published: totals.published, companiesAdded, problems }).catch((e) =>
       console.log(`${stamp()}   couldn't save the run's record: ${(e as Error).message}`),

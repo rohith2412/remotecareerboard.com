@@ -55,9 +55,15 @@ async function restSharedLimit(only?: string[]) {
 }
 
 // Takes the most overdue active company no other run holds, and holds it for ten minutes.
-async function claim(now: Date, only?: string[]) {
+async function claim(now: Date, only?: string[], skipType?: string) {
   return (await MonitoredCompany.findOneAndUpdate(
-    { status: "active", nextCheckAt: { $lte: now }, $or: [{ leaseUntil: null }, { leaseUntil: { $lt: now } }], ...(only ? { _id: { $in: only } } : {}) },
+    {
+      status: "active",
+      nextCheckAt: { $lte: now },
+      $or: [{ leaseUntil: null }, { leaseUntil: { $lt: now } }],
+      ...(only ? { _id: { $in: only } } : {}),
+      ...(skipType ? { careerPageType: { $ne: skipType } } : {}),
+    },
     { $set: { leaseUntil: new Date(now.getTime() + LEASE_MS) } },
     { sort: { nextCheckAt: 1 }, returnDocument: "after" }
   )
@@ -95,9 +101,11 @@ export async function runDueChecks(
   }
 
   let slowDowns = 0;
-  async function worker() {
+  // Only the first worker reads Workday boards: they're read through one slow lane (a request every 2 seconds), so
+  // a second worker there would only wait in it while other companies wait for a worker.
+  async function worker(_: unknown, i: number) {
     while (Date.now() - started < budgetMs) {
-      const company = await claim(new Date(), opts.only);
+      const company = await claim(new Date(), opts.only, i === 0 ? undefined : SHARED_LIMIT_TYPE);
       if (!company) return;
       try {
         const r = await checkCompany(String(company._id), { trigger: "scheduled", logos, deadline }, deps);
