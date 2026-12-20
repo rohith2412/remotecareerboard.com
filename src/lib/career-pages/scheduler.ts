@@ -67,7 +67,7 @@ export async function runDueChecks(
 
   // Jobs published without a description first, for at most DESCRIPTION_MS: publishing below uses whatever time is
   // left, so anything after it could find none. With nothing to fill this takes no time.
-  let described: { filled: number; closed: string[] } = { filled: 0, closed: [] };
+  let described: { filled: number; closed: string[]; slugs: string[] } = { filled: 0, closed: [], slugs: [] };
   if (!opts.only) {
     try {
       described = await fillDescriptions({ limit: DESCRIPTION_CATCH_UP, deps, deadline: Date.now() + DESCRIPTION_MS });
@@ -120,7 +120,7 @@ export async function runDueChecks(
   report.duplicates += pub.duplicates;
   const stale = await closeStaleJobs();
   report.closedJobs += stale.length;
-  refreshJobPages([...pub.slugs, ...stale, ...described.closed, ...(described.filled ? ["(descriptions)"] : [])]);
+  refreshJobPages([...stale, ...described.closed, ...described.slugs]);
 
   // Companies whose jobs show without a logo: a few each run, while time is left. Publishing looks a company up when
   // it publishes, but one that stopped publishing (or was added before a lookup existed) would otherwise wait.

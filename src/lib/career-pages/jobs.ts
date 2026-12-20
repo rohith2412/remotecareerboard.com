@@ -400,7 +400,7 @@ export async function fillDescriptions(opts: { limit: number; deps?: Deps; deadl
     .select("slug tracked company title locations applyUrl salaryMin countries")
     .limit(opts.limit)
     .lean()) as unknown as Row[];
-  const done = { filled: 0, closed: [] as string[] };
+  const done = { filled: 0, closed: [] as string[], slugs: [] as string[] };
   const ios = new Map<string, ReturnType<typeof makeIo>>();
   const refused = new Set<string>();
   for (const row of rows) {
@@ -437,6 +437,7 @@ export async function fillDescriptions(opts: { limit: number; deps?: Deps; deadl
       { $set: { description, ...(salary ? { salaryMin: salary.min, salaryMax: salary.max, salaryCurrency: salary.currency, salaryUnit: salary.unit, salaryAnnualMin: annualMin(salary) } : {}) } }
     );
     done.filled++;
+    done.slugs.push(row.slug);
   }
   return done;
 }
@@ -450,13 +451,18 @@ export async function closeStaleJobs(now = new Date()) {
   return stale.map((s) => s.slug);
 }
 
-// Refreshes the pages a run changed: every list page can include any job, so all of them are marked stale and
-// rebuilt on their next visit. Harmless outside a request (tests, scripts), where there's nothing to refresh.
+// Refreshes the saved copies of job pages that changed (closed, reopened or given their description), so each
+// shows its new state on its next visit. Only those pages: marking the whole site stale each run made every visit
+// and crawl rebuild a page, which is what Vercel bills for. A newly published job needs nothing (its page was never
+// saved), and list and company pages refresh themselves hourly (their revalidate). Harmless outside a request
+// (tests, scripts), where there's nothing to refresh.
 export function refreshJobPages(slugs: string[]) {
-  if (!slugs.length) return;
-  try {
-    revalidatePath("/", "layout");
-  } catch {
-    // not in a request
+  for (const slug of new Set(slugs)) {
+    try {
+      revalidatePath(`/jobs/${slug}`);
+    } catch {
+      // not in a request
+      return;
+    }
   }
 }

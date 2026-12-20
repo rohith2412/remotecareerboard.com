@@ -97,7 +97,7 @@ export async function checkCompany(
   if (x.outcome === "ok" || x.outcome === "not_modified") {
     const sync = await syncTrackedJobs(company, x);
     const pub = await publishQueued({ company: company._id, limit: PUBLISH_PER_CHECK, deps, logos, deadline });
-    refreshJobPages([...pub.slugs, ...sync.closedSlugs]);
+    refreshJobPages(sync.closedSlugs);
     Object.assign(summary, { newJobs: sync.new, changedJobs: sync.changed, closedJobs: sync.closed, published: pub.published, duplicates: pub.duplicates, suspicious: sync.suspicious });
   }
   const patch = { ...afterCheck(company, x), ...learned(company, x) };

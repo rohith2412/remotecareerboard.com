@@ -12,7 +12,9 @@ import { jobPostingJsonLd, jobSeoDescription, jobSeoTitle, jobShareTitle, jsonLd
 import { ROLE_BY_SLUG } from "@/lib/roles";
 import { breadcrumbJsonLd } from "@/lib/site";
 
-export const revalidate = 3600;
+// A job page is saved for a day: whatever changes it (closing, reopening, its description arriving) refreshes it at
+// once (refreshJobPages), so a shorter time would only rebuild unchanged pages for every crawl.
+export const revalidate = 86400;
 
 // Pages are built on first visit and cached; the scraper refreshes them when jobs change.
 export async function generateStaticParams() {
