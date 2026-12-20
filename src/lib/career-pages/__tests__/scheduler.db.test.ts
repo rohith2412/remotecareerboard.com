@@ -64,4 +64,33 @@ describe.skipIf(!enabled)("scheduled checks in the demo database", () => {
     expect(stats.last24h.checks).toBeGreaterThanOrEqual(2);
     expect(stats.last24h.outcomes.ok).toBeGreaterThanOrEqual(2);
   });
+
+  it("leaves the other Workday companies alone once Workday keeps asking to slow down", async () => {
+    const { runDueChecks } = await import("../scheduler");
+    const { MonitoredCompany } = await import("@/models/MonitoredCompany");
+    const mine: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const c = await MonitoredCompany.create({
+        name: `Sched WD ${RUN} ${i}`,
+        careerPageUrl: `https://${RUN}w${i}.wd1.myworkdayjobs.com/Careers`,
+        careerPageType: "workday",
+        atsToken: `${RUN}w${i}/wd1/Careers`,
+        nextCheckAt: new Date(Date.now() - (6 - i) * 60_000),
+      });
+      mine.push(String(c._id));
+      ids.push(String(c._id));
+    }
+    const { deps, calls } = fakeDeps({});
+    const limited = { ...deps, fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      await deps.fetch(input, init);
+      return String(input instanceof Request ? input.url : input).endsWith("/robots.txt") ? new Response("", { status: 404 }) : new Response("slow down", { status: 429 });
+    }) as typeof fetch };
+    const r = await runDueChecks({ only: mine, logos: false, concurrency: 1, publishLimit: 0 }, limited);
+    expect(r.outcomes).toEqual({ rate_limited: 3 });
+    expect(r.errors.map((e) => e.company)).toEqual(["(Workday)"]);
+    expect(new Set(calls.map((c) => new URL(c.url).host)).size).toBe(3);
+    const after = (await MonitoredCompany.find({ _id: { $in: mine } }).sort({ name: 1 }).lean()) as unknown as { consecutiveFailures: number; nextCheckAt: Date }[];
+    expect(after.map((c) => c.consecutiveFailures)).toEqual([1, 1, 1, 0, 0, 0]);
+    expect(after.every((c) => c.nextCheckAt.getTime() > Date.now() + 2.9 * 3_600_000)).toBe(true);
+  });
 });

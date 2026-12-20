@@ -38,6 +38,22 @@ export type RunReport = {
   durationMs: number;
 };
 
+// Every company's Workday board sits behind one shared limit, so a "slow down" there is about this computer, not the
+// company. After this many in a row, the Workday companies due soon are all left alone for a few hours: asking each in
+// turn would prolong the limit, and count as a failure of every one of them until they're marked failed.
+const SHARED_LIMIT_TYPE = "workday";
+const SLOW_DOWNS_IN_A_ROW = 3;
+const REST_MS = 3 * 3_600_000;
+
+async function restSharedLimit(only?: string[]) {
+  const until = new Date(Date.now() + REST_MS);
+  const r = await MonitoredCompany.updateMany(
+    { status: "active", careerPageType: SHARED_LIMIT_TYPE, nextCheckAt: { $lt: until }, ...(only ? { _id: { $in: only } } : {}) },
+    { $set: { nextCheckAt: until } }
+  );
+  return r.modifiedCount;
+}
+
 // Takes the most overdue active company no other run holds, and holds it for ten minutes.
 async function claim(now: Date, only?: string[]) {
   return (await MonitoredCompany.findOneAndUpdate(
@@ -45,8 +61,8 @@ async function claim(now: Date, only?: string[]) {
     { $set: { leaseUntil: new Date(now.getTime() + LEASE_MS) } },
     { sort: { nextCheckAt: 1 }, returnDocument: "after" }
   )
-    .select("_id name")
-    .lean()) as { _id: unknown; name: string } | null;
+    .select("_id name careerPageType")
+    .lean()) as { _id: unknown; name: string; careerPageType: string } | null;
 }
 
 // Checks every company that's due, a few at a time, until the time budget is spent; then publishes queued jobs
@@ -78,6 +94,7 @@ export async function runDueChecks(
     }
   }
 
+  let slowDowns = 0;
   async function worker() {
     while (Date.now() - started < budgetMs) {
       const company = await claim(new Date(), opts.only);
@@ -92,6 +109,13 @@ export async function runDueChecks(
           report.closedJobs += r.result.closedJobs;
           report.published += r.result.published;
           report.duplicates += r.result.duplicates;
+          if (company.careerPageType === SHARED_LIMIT_TYPE) {
+            slowDowns = r.result.outcome === "rate_limited" ? slowDowns + 1 : 0;
+            if (slowDowns === SLOW_DOWNS_IN_A_ROW) {
+              const resting = await restSharedLimit(opts.only);
+              report.errors.push({ company: "(Workday)", error: `Workday asked us to slow down, so ${resting} Workday companies wait 3 hours.` });
+            }
+          }
         }
       } catch (err) {
         // Something unexpected (not a site's failure, which checkCompany records): try again in an hour.
