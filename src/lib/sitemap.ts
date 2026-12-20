@@ -1,6 +1,8 @@
-// The sitemap, split into files: one for the site's pages, list pages and companies, and one per 40,000 open jobs.
-// /sitemap.xml is the index that names them all. List pages and companies with too few jobs are left out (their
-// pages say noindex), and closed jobs leave as soon as they close.
+// The sitemap. While there are at most 40,000 open jobs, /sitemap.xml itself lists every page and job (one file, the
+// one submitted to Search Console). Past that it becomes an index naming the files: one for the site's pages, list
+// pages and companies, and one per 40,000 open jobs (/sitemaps/pages.xml, /sitemaps/jobs-<n>.xml, which are always
+// served). List pages and companies with too few jobs are left out (their pages say noindex), and closed jobs leave
+// as soon as they close.
 import { countJobs, listCompanies, openJobCount, SITEMAP_CHUNK, sitemapJobs } from "./data";
 import { allLandings } from "./landings";
 import { MIN_INDEXABLE_JOBS, SITE_URL } from "./site";
@@ -26,6 +28,16 @@ export async function sitemapIndex() {
   const files = await sitemapFiles();
   const body = files.map((f) => `<sitemap><loc>${SITE_URL}/sitemaps/${f}</loc><lastmod>${now}</lastmod></sitemap>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${body}</sitemapindex>`;
+}
+
+// Google reads at most 50,000 links from one sitemap file.
+const MAX_LINKS = 50_000;
+
+// /sitemap.xml: everything in one file while it fits, else the index of files.
+export async function sitemapXml() {
+  const [pages, jobs] = await Promise.all([pageEntries(), openJobCount()]);
+  if (jobs > SITEMAP_CHUNK || pages.length + jobs > MAX_LINKS) return sitemapIndex();
+  return urlset([...pages, ...(await jobEntries(0))]);
 }
 
 export async function pageEntries(): Promise<Entry[]> {
