@@ -2,12 +2,13 @@
 // companies that are due, publishes new jobs, closes gone ones, tells search engines, then asks the live site to
 // refresh the job pages that changed. Run by hand when you want new jobs (Vercel has no cron any more):
 //   npx tsx --env-file=.env.local scripts/local-cron.ts
-// Needs in .env.local: MONGODB_URI (the live database), CRON_SECRET (as on Vercel), and GOOGLE_INDEXING_KEY for
-// Google's Indexing API (optional).
+// Needs in .env.local: MONGODB_URI (the live database), ADMIN_PASSWORD (as on Vercel: it signs the refresh request),
+// and GOOGLE_INDEXING_KEY for Google's Indexing API (optional).
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import mongoose from "mongoose";
+import { firewallKey, KEY_HEADER } from "../src/lib/firewall/key";
 
 const SITE = "https://remotecareerboard.com";
 const LOCK = join(tmpdir(), "remotecareerboard-local-cron.lock");
@@ -37,13 +38,13 @@ function lock(): boolean {
 }
 
 async function refreshLive(paths: string[]) {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!paths.length || !secret) return 0;
+  const key = firewallKey();
+  if (!paths.length || !key) return 0;
   let done = 0;
   for (let i = 0; i < paths.length; i += 500) {
     const res = await fetch(`${SITE}/api/cron/refresh`, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${secret}` },
+      headers: { "content-type": "application/json", [KEY_HEADER]: key },
       body: JSON.stringify({ paths: paths.slice(i, i + 500) }),
     });
     if (!res.ok) throw new Error(`refresh failed: ${res.status}`);
