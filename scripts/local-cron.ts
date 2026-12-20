@@ -64,6 +64,11 @@ async function main() {
   try {
     const { runDueChecks } = await import("../src/lib/career-pages/scheduler");
     const { takeRefreshQueue } = await import("../src/lib/career-pages/jobs");
+    const { recordRun } = await import("../src/lib/career-pages/runs");
+    const startedAt = new Date();
+    const problems: string[] = [];
+    let newJobs = 0;
+    let companiesAdded = 0;
     const lastSearch = existsSync(DISCOVERED_AT) ? Number(readFileSync(DISCOVERED_AT, "utf8")) : 0;
     const search = Date.now() - lastSearch > DAY - 3_600_000;
     const totals = { checked: 0, published: 0, closed: 0, filled: 0, indexNow: 0, google: 0, errors: 0 };
@@ -77,6 +82,9 @@ async function main() {
       totals.indexNow += r.indexNow ?? 0;
       totals.google += r.googleIndexing ?? 0;
       totals.errors += r.errors.length;
+      newJobs += r.newJobs;
+      companiesAdded += r.discovered?.added ?? 0;
+      for (const e of r.errors) problems.push(`${e.company}: ${e.error}`);
       for (const e of r.errors.slice(0, 5)) console.log(`${stamp()}   error ${e.company}: ${e.error}`);
       if (round === 0 && search) writeFileSync(DISCOVERED_AT, String(Date.now()));
       if (!r.stillDue) break;
@@ -92,6 +100,10 @@ async function main() {
       console.log(`${stamp()}   ${(e as Error).message}; ${paths.length} page refreshes kept for the next run`);
     }
     console.log(`${stamp()} done ${JSON.stringify({ ...totals, refreshed, searchedForCompanies: search })}`);
+    // A record for the admin page's list of runs.
+    await recordRun({ source: "mac", startedAt, checked: totals.checked, newJobs, closedJobs: totals.closed, published: totals.published, companiesAdded, problems }).catch((e) =>
+      console.log(`${stamp()}   couldn't save the run's record: ${(e as Error).message}`),
+    );
   } finally {
     rmSync(LOCK, { force: true });
     await mongoose.disconnect();

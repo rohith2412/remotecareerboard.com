@@ -5,6 +5,8 @@ import { readSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { engineStats } from "@/lib/career-pages/stats";
 import { firewallSummary } from "@/lib/firewall-store";
 import { loadRules } from "@/lib/firewall-store";
+import { runsForAdmin } from "@/lib/career-pages/runs";
+import RecentRuns from "./RecentRuns";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
@@ -27,7 +29,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 export default async function AdminPage({ searchParams }: Props) {
   await connection();
   const { msg } = await searchParams;
-  const [s, fw, rules] = await Promise.all([engineStats(), firewallSummary(1), loadRules()]);
+  const [s, fw, rules, { runs, now }] = await Promise.all([engineStats(), firewallSummary(1), loadRules(), runsForAdmin()]);
   const email = readSession((await cookies()).get(SESSION_COOKIE)?.value)?.email;
   const n = (v: number) => v.toLocaleString("en-US");
   return (
@@ -52,6 +54,8 @@ export default async function AdminPage({ searchParams }: Props) {
         <Stat label="Failed" value={n(s.companies.failed)} />
         <Stat label="Unsupported pages" value={n(s.companies.unsupported)} />
       </section>
+
+      <RecentRuns runs={runs} now={now} />
 
       <section className={box}>
         <h2 className="mb-2 font-semibold">Last 24 hours</h2>
