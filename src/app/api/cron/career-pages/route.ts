@@ -5,7 +5,7 @@ import { runDueChecks } from "@/lib/career-pages/scheduler";
 // Vercel stops a function after this many seconds; the run plans its time to end well before (scheduler.ts).
 export const maxDuration = 800;
 
-// Called once a day by Vercel Cron as one batch in four parts, at 10:00, 10:15, 10:30 and 10:45 UTC (early morning in
+// Not scheduled any more (vercel.json has no cron; scripts/local-cron.ts runs the checks on a computer). Was called once a day by Vercel Cron as one batch in four parts, at 10:00, 10:15, 10:30 and 10:45 UTC (early morning in
 // North America; vercel.json): a single run can't check every company before Vercel stops it. Each part checks the
 // companies that are due, publishes new remote jobs and closes the ones that are gone; the first also looks for new
 // companies. One daily batch instead of runs all day: Vercel bills each run's whole duration, and every run carried

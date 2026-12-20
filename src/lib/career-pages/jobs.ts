@@ -455,14 +455,23 @@ export async function closeStaleJobs(now = new Date()) {
 // shows its new state on its next visit. Only those pages: marking the whole site stale each run made every visit
 // and crawl rebuild a page, which is what Vercel bills for. A newly published job needs nothing (its page was never
 // saved), and list and company pages refresh themselves hourly (their revalidate). Harmless outside a request
-// (tests, scripts), where there's nothing to refresh.
+// (tests, scripts): there the paths are kept for takeRefreshQueue, and the local runner (scripts/local-cron.ts) asks
+// the live site to refresh them (api/cron/refresh).
+const refreshQueue = new Set<string>();
 export function refreshJobPages(slugs: string[]) {
   for (const slug of new Set(slugs)) {
+    const path = `/jobs/${slug}`;
     try {
-      revalidatePath(`/jobs/${slug}`);
+      revalidatePath(path);
     } catch {
       // not in a request
-      return;
+      refreshQueue.add(path);
     }
   }
+}
+
+export function takeRefreshQueue(): string[] {
+  const paths = [...refreshQueue];
+  refreshQueue.clear();
+  return paths;
 }
