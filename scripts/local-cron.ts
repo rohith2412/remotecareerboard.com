@@ -1,6 +1,7 @@
 // Runs the job checks on this computer instead of Vercel (Vercel bills every minute a cron run takes): checks the
 // companies that are due, publishes new jobs, closes gone ones, tells search engines, then asks the live site to
-// refresh the job pages that changed. Run by hand when you want new jobs (Vercel has no cron any more):
+// refresh the job pages that changed. macOS runs it every hour while the Mac is awake (set up by
+// scripts/install-local-cron.mjs; log in .local-cron/run.log). By hand:
 //   npx tsx --env-file=.env.local scripts/local-cron.ts
 // Needs in .env.local: MONGODB_URI (the live database), ADMIN_PASSWORD (as on Vercel: it signs the refresh request),
 // and GOOGLE_INDEXING_KEY for Google's Indexing API (optional).
@@ -13,6 +14,9 @@ import { firewallKey, KEY_HEADER } from "../src/lib/firewall/key";
 const SITE = "https://remotecareerboard.com";
 const LOCK = join(tmpdir(), "remotecareerboard-local-cron.lock");
 const DISCOVERED_AT = join(homedir(), ".remotecareerboard-discovered-at");
+// Page refreshes the live site didn't take (no internet, the site down), sent again with the next run, so a closed
+// job's page never stays up.
+const UNSENT = join(homedir(), ".remotecareerboard-unsent-refreshes.json");
 const DAY = 86_400_000;
 
 // Search engine pings and links are for the live site.
@@ -42,9 +46,11 @@ async function refreshLive(paths: string[]) {
   if (!paths.length || !key) return 0;
   let done = 0;
   for (let i = 0; i < paths.length; i += 500) {
+    const cron = process.env.CRON_SECRET?.trim();
     const res = await fetch(`${SITE}/api/cron/refresh`, {
       method: "POST",
-      headers: { "content-type": "application/json", [KEY_HEADER]: key },
+      // Both the firewall key and the cron secret, so either version of the site accepts it.
+      headers: { "content-type": "application/json", [KEY_HEADER]: key, ...(cron ? { authorization: `Bearer ${cron}` } : {}) },
       body: JSON.stringify({ paths: paths.slice(i, i + 500) }),
     });
     if (!res.ok) throw new Error(`refresh failed: ${res.status}`);
@@ -75,7 +81,16 @@ async function main() {
       if (round === 0 && search) writeFileSync(DISCOVERED_AT, String(Date.now()));
       if (!r.stillDue) break;
     }
-    const refreshed = await refreshLive(takeRefreshQueue());
+    const leftover: string[] = existsSync(UNSENT) ? JSON.parse(readFileSync(UNSENT, "utf8")) : [];
+    const paths = [...new Set([...leftover, ...takeRefreshQueue()])];
+    let refreshed = 0;
+    try {
+      refreshed = await refreshLive(paths);
+      rmSync(UNSENT, { force: true });
+    } catch (e) {
+      writeFileSync(UNSENT, JSON.stringify(paths));
+      console.log(`${stamp()}   ${(e as Error).message}; ${paths.length} page refreshes kept for the next run`);
+    }
     console.log(`${stamp()} done ${JSON.stringify({ ...totals, refreshed, searchedForCompanies: search })}`);
   } finally {
     rmSync(LOCK, { force: true });
