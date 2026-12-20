@@ -2,9 +2,12 @@
 import type { FullJob, JobCard } from "./data";
 import { TZ_NAMES } from "./landings";
 import { CA_PROVINCES, US_STATES, type TimeZone } from "./remote";
+import { descriptionHtml } from "./job-ld";
 import { LEVELS } from "./roles";
 import { fitTitle, SITE_URL } from "./site";
 import { clipWords } from "./text";
+
+export { descriptionHtml, jsonLdString } from "./job-ld";
 
 const DAY = 86_400_000;
 // How long a job page says it stays open; every check that still finds the job moves it forward.
@@ -86,20 +89,6 @@ export function validThrough(job: Pick<FullJob, "lastSeenAt">) {
   return new Date(new Date(job.lastSeenAt).getTime() + VALID_DAYS * DAY);
 }
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-// Plain-text description as simple HTML for the markup: paragraphs and bullet lists.
-export function descriptionHtml(text: string) {
-  return text
-    .split(/\n{2,}/)
-    .map((block) => {
-      const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
-      if (lines.length && lines.every((l) => /^[•\-*]\s/.test(l))) return `<ul>${lines.map((l) => `<li>${escapeHtml(l.replace(/^[•\-*]\s+/, ""))}</li>`).join("")}</ul>`;
-      return `<p>${lines.map(escapeHtml).join("<br>")}</p>`;
-    })
-    .join("");
-}
-
 const EMPLOYMENT: [RegExp, string][] = [
   [/intern/i, "INTERN"],
   [/contract|freelance|consult/i, "CONTRACTOR"],
@@ -149,9 +138,4 @@ export function jobPostingJsonLd(job: FullJob) {
     };
   }
   return data;
-}
-
-// JSON for a <script> tag: "<" escaped so a description can't close the tag.
-export function jsonLdString(data: unknown) {
-  return JSON.stringify(data).replace(/</g, "\\u003c");
 }
