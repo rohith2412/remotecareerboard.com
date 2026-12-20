@@ -26,7 +26,8 @@ export function indexingKey(raw = process.env.GOOGLE_INDEXING_KEY): Key | null {
 
 export function perRun(raw = process.env.GOOGLE_INDEXING_PER_RUN): number {
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? Math.min(50, Math.floor(n)) : 2;
+  // 16 a run, 12 runs a day (every 2 hours): 192 of Google's 200 a day.
+  return Number.isFinite(n) && n >= 0 ? Math.min(50, Math.floor(n)) : 16;
 }
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");

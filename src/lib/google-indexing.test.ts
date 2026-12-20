@@ -15,7 +15,7 @@ describe("Google Indexing API", () => {
   });
 
   it("sends two a run unless told otherwise", () => {
-    expect(perRun(undefined)).toBe(2);
+    expect(perRun(undefined)).toBe(16);
     expect(perRun("5")).toBe(5);
     expect(perRun("999")).toBe(50);
   });
