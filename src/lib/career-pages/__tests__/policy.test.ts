@@ -31,6 +31,10 @@ describe("afterCheck", () => {
     expect(p).toMatchObject({ etag: "e", contentHash: "h", lastSuccessfulCheckAt: NOW });
   });
 
+  it("makes a daily company due a few hours early, so the next day's batch includes it", () => {
+    expect(wait(afterCheck(daily, result({}), NOW))).toBe(21);
+  });
+
   it("backs off passing errors (30 min, 1 h, 2 h…) and gives up after 5", () => {
     const waits = [0, 1, 2, 3].map((f) => wait(afterCheck({ ...daily, consecutiveFailures: f }, result({ outcome: "timeout" }), NOW)));
     expect(waits).toEqual([0.5, 1, 2, 4]);

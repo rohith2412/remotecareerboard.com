@@ -13,8 +13,8 @@ const LEASE_MS = 10 * 60_000;
 // Companies without a logo looked up at the end of each run.
 const LOGO_CATCH_UP = 6;
 // Jobs published without a description, asked for again each run.
-const DESCRIPTION_CATCH_UP = 12;
-const DESCRIPTION_MS = 45_000;
+const DESCRIPTION_CATCH_UP = 60;
+const DESCRIPTION_MS = 150_000;
 
 export type RunReport = {
   checked: number;
@@ -50,7 +50,7 @@ async function claim(now: Date, only?: string[]) {
 }
 
 // Checks every company that's due, a few at a time, until the time budget is spent; then publishes queued jobs
-// with what's left of the day's allowance. Runs every 2 hours; a company not reached this run is first in line next run.
+// with what's left of the day's allowance. Runs in a daily batch; a company not reached this part is first in line next part.
 // No new check starts after budgetMs, discovery has the next discoverMs, and publishing (the slow part: each job's description is read from its
 // board) stops publishGraceMs later, leaving the rest queued, so a run ends well within Vercel's 300-second limit.
 export async function runDueChecks(

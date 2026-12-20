@@ -42,6 +42,10 @@ export type CompanyCheckState = { status: CompanyStatus; consecutiveFailures: nu
 // What a company's record becomes after a check. A paused company stays paused whatever happened.
 export type CheckOutcome = Pick<FetchResult, "outcome" | "statusCode" | "error" | "retryAfterMs" | "crawlDelaySec" | "etag" | "lastModified" | "contentHash">;
 
+// Companies are checked in one batch a day (api/cron/career-pages), so one checked late in the batch is due a little
+// before the next batch starts, not just after it (which would skip a day).
+const EARLY_MS = 3 * HOUR;
+
 export function afterCheck(company: CompanyCheckState, result: CheckOutcome, now = new Date()) {
   const at = now.getTime();
   const common = { lastCheckedAt: now, lastOutcome: result.outcome, lastStatusCode: result.statusCode, lastError: result.error };
@@ -51,7 +55,7 @@ export function afterCheck(company: CompanyCheckState, result: CheckOutcome, now
       lastSuccessfulCheckAt: now,
       consecutiveFailures: 0,
       status: company.status === "paused" ? "paused" : ("active" as CompanyStatus),
-      nextCheckAt: new Date(at + company.frequencyHours * HOUR),
+      nextCheckAt: new Date(at + company.frequencyHours * HOUR - (company.frequencyHours >= 24 ? EARLY_MS : 0)),
       ...(result.outcome === "ok" ? { etag: result.etag, lastModified: result.lastModified, contentHash: result.contentHash } : {}),
     };
   }
